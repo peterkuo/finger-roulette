@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#05050A">
+  <meta name="description" content="Finger Roulette — a multi-touch neon party picker for phones, tablets and desktops. Decide who pays, drinks, or joins which team in 3 seconds, 100% offline.">
+  <meta property="og:title" content="Finger Roulette">
+  <meta property="og:description" content="Put 2–5 fingers on the screen, hold for a 3-second heartbeat countdown, and lock in the chosen one. Free, ad-free, and 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://peterkuo.github.io/finger-roulette/">
+  <title>Finger Roulette</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <canvas id="arena" aria-hidden="true"></canvas>
+
+  <main class="ui-layer">
+    <header class="top-hud">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appName">Finger Roulette</strong>
+        <span class="meta-line" dir="ltr"><small id="version">v001 · Beta</small> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="util-group">
+        <button id="soundBtn" class="glass-pill icon-btn" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
+        <button id="shareBtn" class="glass-pill icon-btn" type="button" aria-label="Share">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        </button>
+        <select id="language" class="glass-pill" aria-label="Language"></select>
+        <button id="help" class="glass-pill icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="topic-stage" aria-live="polite">
+      <div class="topic-chip-row" id="topicChips" role="group" aria-label="Topics"></div>
+      <h1 class="topic-headline" id="topicHeadline">Who Pays?</h1>
+      <div class="result-slot">
+        <div class="result-banner" id="resultBanner" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="center-stage">
+      <div class="idle-card" id="idleCard">
+        <div class="touch-orb" aria-hidden="true">👆</div>
+        <p class="idle-title" id="idleTitle" data-text="idleTitle">2–5 players press fingers on screen</p>
+        <p class="idle-sub" id="idleSub" data-text="idleSub">Hold 3 seconds for heartbeat lock-in. On desktop, click anywhere to place rings or run the 4-player demo.</p>
+        <button class="idle-cta" id="heroDemoBtn" type="button" data-text="heroDemo">🎲 Simulate 4 Players</button>
+      </div>
+      <div class="countdown-hud" id="countdownHud" aria-live="off">
+        <div class="countdown-num" id="countdownNum" dir="ltr">3.0</div>
+        <div class="countdown-label" id="countdownLabel" data-text="countdownLabel">LOCKING TARGET</div>
+      </div>
+    </section>
+
+    <footer class="bottom-dock">
+      <div class="dock-panel">
+        <div class="mode-segment" id="modeSegment" role="group" aria-label="Selection mode">
+          <button class="mode-btn active" data-mode="one" type="button" id="modeOne" aria-pressed="true" data-text="modeOne">Pick 1</button>
+          <button class="mode-btn" data-mode="two" type="button" id="modeTwo" aria-pressed="false" data-text="modeTwo">Pick 2</button>
+          <button class="mode-btn" data-mode="teams" type="button" id="modeTeams" aria-pressed="false" data-text="modeTeams">2 Teams</button>
+        </div>
+        <div class="action-row">
+          <button class="sim-btn" id="dockDemoBtn" type="button" data-text="dockDemo">🎲 Demo 4P</button>
+          <button class="clear-btn" id="clearBtn" type="button" data-text="clear">Clear</button>
+        </div>
+      </div>
+      <div class="status-meta">
+        <span id="statusHint">Click anywhere to add a finger ring · Click a ring to remove</span>
+        <span class="hw-badge" id="hwBadge" data-text="hwBadge">⚡ iPhone max 5 fingers</span>
+      </div>
+    </footer>
+  </main>
+
+  <div class="toast" id="shareToast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </form>
+    <div class="help-notes">
+      <p data-rich="helpPlay"></p>
+      <p data-rich="helpDesktop"></p>
+      <p data-rich="helpModes"></p>
+      <p data-rich="helpSound"></p>
+      <p data-rich="helpLimit"></p>
+    </div>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="finger-roulette.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore more apps by TaiOne ↗</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
