@@ -1,5 +1,10 @@
 'use strict';
 
+// Allow online global error escape hatch to reload cleanly without putting reload in offline.html.
+if (typeof window !== 'undefined') {
+  window.__frReloadPage = () => location.reload();
+}
+
 // Preserve any active finger countdown before reloading for a manual update.
 function canApplyUpdate() {
   if (typeof isIdleForUpdate === 'function') return isIdleForUpdate();

@@ -1,0 +1,4228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#05050A">
+  <meta name="description" content="Finger Roulette — a multi-touch neon party picker for phones, tablets and desktops. Decide who pays, drinks, or joins which team with a heartbeat countdown, 100% offline.">
+  <meta property="og:title" content="Finger Roulette">
+  <meta property="og:description" content="Put 2–5 fingers on the screen, hold through the heartbeat countdown, and lock in the chosen one. Free, ad-free, and 100% offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://peterkuo.github.io/finger-roulette/">
+  <title>Finger Roulette</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #05050A;
+  --surface: rgba(16, 16, 28, 0.78);
+  --surface-strong: rgba(24, 24, 42, 0.92);
+  --dialog-bg: #10101e;
+  --border: rgba(255, 255, 255, 0.14);
+  --line: rgba(255, 255, 255, 0.15);
+  --text: #F5F7FF;
+  --muted: rgba(214, 220, 242, 0.72);
+  --soft: rgba(214, 220, 242, 0.68);
+  --pink: #FF2A85;
+  --cyan: #00F0FF;
+  --yellow: #FFE600;
+  --purple: #B537F2;
+  --orange: #FF6B00;
+  --top-gap: 40px;
+  color-scheme: dark;
+  font: 100%/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 28px; }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Fullscreen interactive touch canvas only restricts selection/system gestures. */
+#arena {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: crosshair;
+  z-index: 1;
+}
+
+.ui-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: clamp(4px, 1.2dvh, 12px);
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+  max-width: 100%;
+}
+
+/* Top HUD */
+.top-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  pointer-events: none;
+}
+
+.brand-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.brand-group strong {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.meta-line small {
+  font-size: inherit;
+  color: rgba(235, 240, 255, 0.78);
+}
+
+.meta-line .byline {
+  color: rgba(200, 208, 234, 0.62);
+}
+
+.util-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  flex-wrap: nowrap;
+}
+
+.glass-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.12s ease;
+}
+
+.glass-pill:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: var(--surface-strong);
+}
+
+.glass-pill:active {
+  transform: scale(0.96);
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+#help {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  padding-inline: 10px 12px;
+  font-size: 0.88rem;
+  color: var(--text);
+  background-color: var(--surface);
+  text-overflow: ellipsis;
+}
+
+#language option {
+  background: #10101e;
+  color: #F5F7FF;
+}
+
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 2.5px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* Party Topic Banner */
+.topic-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.topic-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.topic-chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.topic-chip:hover {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.topic-chip.active {
+  background: linear-gradient(135deg, rgba(255, 42, 133, 0.26), rgba(0, 240, 255, 0.24));
+  border-color: rgba(0, 240, 255, 0.62);
+  color: #FFFFFF;
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.2);
+}
+
+.topic-headline {
+  margin: 0;
+  font-size: clamp(1.55rem, 6.4vw, 2.55rem);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-align: center;
+  line-height: 1.15;
+  background: linear-gradient(90deg, #FFFFFF 0%, #00F0FF 48%, #FF2A85 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: transform 0.2s ease;
+  overflow-wrap: anywhere;
+}
+
+.topic-headline.pulse {
+  transform: scale(1.06);
+}
+
+.result-slot {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.result-banner {
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(12, 12, 24, 0.88);
+  border: 1px solid rgba(255, 230, 0, 0.6);
+  box-shadow: 0 0 26px rgba(255, 42, 133, 0.3), inset 0 0 14px rgba(255, 230, 0, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.95);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  max-width: min(92vw, 32rem);
+  overflow-wrap: anywhere;
+}
+
+.result-banner.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+/* Center Arena Overlay */
+.center-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  pointer-events: none;
+  padding: 6px 10px;
+}
+
+.idle-card {
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.idle-card.hidden {
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.touch-orb {
+  width: clamp(68px, 12dvh, 92px);
+  height: clamp(68px, 12dvh, 92px);
+  border-radius: 50%;
+  border: 2px dashed rgba(0, 240, 255, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(28px, 4.5dvh, 38px);
+  background: radial-gradient(circle, rgba(0, 240, 255, 0.16), rgba(255, 42, 133, 0.05) 68%, transparent);
+  box-shadow: 0 0 38px rgba(0, 240, 255, 0.18);
+  animation: orbBreath 2.4s ease-in-out infinite;
+}
+
+@keyframes orbBreath {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 30px rgba(0, 240, 255, 0.18); }
+  50% { transform: scale(1.06); box-shadow: 0 0 50px rgba(255, 42, 133, 0.28); }
+}
+
+.idle-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.idle-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.idle-cta {
+  pointer-events: auto;
+  margin-top: 2px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 240, 255, 0.65);
+  background: linear-gradient(135deg, rgba(255, 42, 133, 0.92), rgba(181, 55, 242, 0.92));
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 10px 28px rgba(255, 42, 133, 0.34), 0 0 22px rgba(0, 240, 255, 0.22);
+  transition: transform 0.15s ease, filter 0.18s ease, box-shadow 0.2s ease;
+}
+
+.idle-cta:hover {
+  transform: translateY(-1px) scale(1.02);
+  filter: brightness(1.08);
+}
+
+.idle-cta:active {
+  transform: scale(0.96);
+}
+
+.countdown-hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.countdown-hud.visible {
+  opacity: 1;
+}
+
+.countdown-num {
+  font-size: clamp(4.2rem, 18vw, 8.5rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.2);
+  text-shadow: 0 0 40px rgba(0, 240, 255, 0.36);
+}
+
+.countdown-label {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(0, 240, 255, 0.9);
+}
+
+/* Bottom Floating Control Dock */
+.bottom-dock {
+  width: min(100%, 36rem);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.dock-panel {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+
+.mode-segment {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 14px;
+  padding: 3px;
+  gap: 3px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.mode-btn {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mode-btn:hover {
+  color: var(--text);
+}
+
+.mode-btn.active {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.25), rgba(181, 55, 242, 0.3));
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 1px rgba(0, 240, 255, 0.48);
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sim-btn,
+.clear-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.18s ease, filter 0.18s ease;
+}
+
+.sim-btn {
+  border: 1px solid rgba(255, 42, 133, 0.58);
+  background: linear-gradient(135deg, rgba(255, 42, 133, 0.3), rgba(181, 55, 242, 0.38));
+  color: #FFFFFF;
+}
+
+.sim-btn:hover {
+  filter: brightness(1.12);
+}
+
+.clear-btn {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+}
+
+.clear-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sim-btn:active,
+.clear-btn:active,
+.opt-pill:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.dock-options {
+  display: flex;
+  width: 100%;
+  flex: 0 0 100%;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.opt-pill {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
+}
+
+.opt-pill:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.opt-pill[aria-pressed="true"] {
+  background: rgba(255, 230, 0, 0.16);
+  border-color: rgba(255, 230, 0, 0.65);
+  color: #FFE600;
+  box-shadow: 0 0 14px rgba(255, 230, 0, 0.22);
+}
+
+.opt-pill:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.status-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 1.45em;
+  font-size: 0.76rem;
+  color: var(--muted);
+  text-align: center;
+  padding-inline: 6px;
+  pointer-events: auto;
+}
+
+.hw-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 230, 0, 0.08);
+  border: 1px solid rgba(255, 230, 0, 0.3);
+  color: rgba(255, 230, 0, 0.94);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Non-blocking Toast */
+.toast {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--top-gap) + 52px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(16, 16, 30, 0.94);
+  border: 1px solid rgba(0, 240, 255, 0.52);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  max-width: 90vw;
+  text-align: center;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+/* Help Dialog */
+dialog {
+  color: var(--text);
+  background: var(--dialog-bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  padding: 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+dialog::backdrop {
+  background: rgba(5, 5, 10, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+dialog h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+dialog h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+dialog p {
+  margin: 0.35rem 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: rgba(236, 240, 255, 0.9);
+  overflow-wrap: anywhere;
+}
+
+.help-notes {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.help-notes p {
+  margin: 0;
+}
+
+.help-notes strong {
+  color: var(--cyan);
+}
+
+#close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 1.4rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update,
+#offline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 46px;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+#offline {
+  display: flex;
+  margin-top: 0.9rem;
+  text-align: center;
+}
+
+#offline small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+#update:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+  color: var(--cyan);
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--cyan);
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.current-version {
+  font-weight: 600;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+
+#pastVersions a,
+#allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+  text-decoration: none;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#pastVersions a {
+  flex: 1 0 auto;
+  min-width: 4rem;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+dialog footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  font-size: 0.88rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+dialog footer a {
+  color: var(--cyan);
+  text-decoration: none;
+  padding-block: 4px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+dialog footer a:hover {
+  text-decoration: underline;
+}
+
+dialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Mobile Layout (390px baseline) */
+@media (max-width: 560px) {
+  .top-hud {
+    gap: 6px 8px;
+  }
+  .util-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #language {
+    flex: 1 1 auto;
+    min-width: 7.4rem;
+  }
+  .dock-panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mode-segment {
+    flex: none;
+  }
+  .dock-options {
+    flex: none;
+  }
+  .action-row {
+    width: 100%;
+  }
+  .sim-btn {
+    flex: 1;
+  }
+  .topic-headline {
+    font-size: clamp(1.45rem, 6.2vw, 2rem);
+  }
+  .idle-sub {
+    font-size: 0.8rem;
+  }
+}
+
+/* Short Landscape Viewports */
+@media (max-height: 500px) {
+  .ui-layer {
+    gap: 4px;
+  }
+  .topic-stage {
+    gap: 3px;
+  }
+  .topic-chip {
+    min-height: 30px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+  }
+  .touch-orb,
+  .idle-sub {
+    display: none;
+  }
+  .idle-card {
+    gap: 6px;
+  }
+  .idle-title {
+    font-size: 0.94rem;
+  }
+  .topic-headline {
+    font-size: 1.3rem;
+  }
+  .result-slot {
+    min-height: 0;
+  }
+  .result-banner:empty {
+    display: none;
+  }
+  .idle-cta {
+    min-height: 38px;
+    padding: 6px 18px;
+    font-size: 0.86rem;
+  }
+  .status-meta {
+    display: none;
+  }
+  .dock-panel {
+    padding: 6px;
+    gap: 5px;
+  }
+  .dock-options {
+    padding-top: 4px;
+  }
+  .opt-pill {
+    min-height: 32px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .touch-orb {
+    animation: none;
+  }
+  .topic-headline,
+  .result-banner,
+  .idle-card,
+  .glass-pill {
+    transition-duration: 0.01ms;
+  }
+}
+</style>
+</head>
+<body>
+  <canvas id="arena" aria-hidden="true"></canvas>
+
+  <main class="ui-layer">
+    <header class="top-hud">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appName">Finger Roulette</strong>
+        <span class="meta-line" dir="ltr"><small id="version">v002 · Beta</small> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="util-group">
+        <button id="soundBtn" class="glass-pill icon-btn" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
+        <button id="shareBtn" class="glass-pill icon-btn" type="button" aria-label="Share">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        </button>
+        <select id="language" class="glass-pill" aria-label="Language"></select>
+        <button id="help" class="glass-pill icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="topic-stage" aria-live="polite">
+      <div class="topic-chip-row" id="topicChips" role="group" aria-label="Topics"></div>
+      <h1 class="topic-headline" id="topicHeadline">Who Pays?</h1>
+      <div class="result-slot">
+        <div class="result-banner" id="resultBanner" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="center-stage">
+      <div class="idle-card" id="idleCard">
+        <div class="touch-orb" aria-hidden="true">👆</div>
+        <p class="idle-title" id="idleTitle" data-text="idleTitle">2–5 players press fingers on screen</p>
+        <p class="idle-sub" id="idleSub" data-text="idleSub">Hold 3 seconds for heartbeat lock-in. On desktop, click anywhere to place rings or run the 4-player demo.</p>
+        <button class="idle-cta" id="heroDemoBtn" type="button" data-text="heroDemo">🎲 Simulate 4 Players</button>
+      </div>
+      <div class="countdown-hud" id="countdownHud" aria-live="off">
+        <div class="countdown-num" id="countdownNum" dir="ltr">3.0</div>
+        <div class="countdown-label" id="countdownLabel" data-text="countdownLabel">LOCKING TARGET</div>
+      </div>
+    </section>
+
+    <footer class="bottom-dock">
+      <div class="dock-panel">
+        <div class="mode-segment" id="modeSegment" role="group" aria-label="Selection mode">
+          <button class="mode-btn active" data-mode="one" type="button" id="modeOne" aria-pressed="true" data-text="modeOne">Pick 1</button>
+          <button class="mode-btn" data-mode="two" type="button" id="modeTwo" aria-pressed="false" data-text="modeTwo">Pick 2</button>
+          <button class="mode-btn" data-mode="teams" type="button" id="modeTeams" aria-pressed="false" data-text="modeTeams">2 Teams</button>
+        </div>
+        <div class="action-row">
+          <button class="sim-btn" id="dockDemoBtn" type="button" data-text="dockDemo">🎲 Demo 4P</button>
+          <button class="clear-btn" id="clearBtn" type="button" data-text="clear">Clear</button>
+        </div>
+        <div class="dock-options" id="dockOptions" role="group" aria-label="Round options">
+          <button class="opt-pill" id="paceBtn" type="button" aria-label="Countdown pace">⏱ Normal 3s</button>
+          <button class="opt-pill" id="excludeBtn" type="button" aria-pressed="false" data-text="excludePrev">🚫 Skip last</button>
+        </div>
+      </div>
+      <div class="status-meta">
+        <span id="statusHint">Click anywhere to add a finger ring · Click a ring to remove</span>
+        <span class="hw-badge" id="hwBadge" data-text="hwBadge">⚡ iPhone max 5 fingers</span>
+      </div>
+    </footer>
+  </main>
+
+  <div class="toast" id="shareToast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </form>
+    <div class="help-notes">
+      <p data-rich="helpPlay"></p>
+      <p data-rich="helpDesktop"></p>
+      <p data-rich="helpModes"></p>
+      <p data-rich="helpOptions"></p>
+      <p data-rich="helpSound"></p>
+      <p data-rich="helpLimit"></p>
+    </div>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore more apps by TaiOne ↗</a>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "Finger Roulette",
+    "moreApps": "Explore more apps by TaiOne ↗",
+    "moreAppsAria": "Explore more apps by TaiOne (opens in a new tab)",
+    "share": "Share",
+    "shareCopied": "Share text copied!",
+    "shareFailed": "Unable to share or copy.",
+    "shareTitle": "Finger Roulette",
+    "shareText": "Finger Roulette — Put 2–5 fingers on screen to decide who pays, drinks, or splits into teams!",
+    "shareResultText": "{topic} {result} — Finger Roulette",
+    "soundOn": "Mute sound",
+    "soundOff": "Enable sound",
+    "idleTitle": "2–5 players press fingers on screen",
+    "idleSub": "Hold through the heartbeat lock-in. Desktop: click anywhere to place rings, or run the 4-player demo.",
+    "heroDemo": "🎲 Simulate 4 Players",
+    "dockDemo": "🎲 Demo 4P",
+    "dockReplay": "🔄 Spin Again",
+    "modeOne": "Pick 1",
+    "modeTwo": "Pick 2",
+    "modeTeams": "2 Teams",
+    "modeGroupLabel": "Selection mode",
+    "topicsGroupLabel": "Party topic",
+    "hwBadge": "⚡ iPhone max 5 fingers",
+    "hintIdle": "Click anywhere to add a finger ring · Click a ring to remove",
+    "hintNeedMore": "Need at least {n} fingers to start countdown",
+    "hintCounting": "Hold steady! Locking target…",
+    "hintLocked": "Destiny locked! Lift fingers or tap Spin Again",
+    "maxFive": "5-finger limit reached (universal iPhone cap)",
+    "countdownLabel": "LOCKING TARGET",
+    "winnerTag": "👑 CHOSEN!",
+    "teamA": "TEAM A",
+    "teamB": "TEAM B",
+    "resultOne": "👑 Chosen One: {label}!",
+    "resultTwo": "⚡ Chosen Pair: {pair}!",
+    "resultTeams": "⚔️ Teams: Cyan {a} vs Pink {b}",
+    "topicBillChip": "💸 Bill",
+    "topicBillHead": "Who Pays?",
+    "topicDrinkChip": "🍻 Drink",
+    "topicDrinkHead": "Who Drinks?",
+    "topicTodChip": "🔥 T or D",
+    "topicTodHead": "Truth or Dare",
+    "topicPickupChip": "🛵 Pickup",
+    "topicPickupHead": "Who Gets Food?",
+    "helpPlay": "**Multi-touch play:** Place 2–5 fingers on the screen together and hold through the **heartbeat countdown** (2s / 3s / 4.5s) until the neon lock-in fires. Adding or lifting a finger resets the timer.",
+    "helpDesktop": "**Desktop simulation:** Click empty space to place a ring, drag to reposition, or click a ring again to remove it. Use **Demo 4P** (or Space) to test instantly.",
+    "helpModes": "**Modes:** **Pick 1** (2+ fingers), **Pick 2** (3+ fingers), and **2 Teams** (2+ fingers, split into Cyan and Pink teams). Tap **Spin Again** to redraw the same spots.",
+    "helpSound": "**Sound & silent mode:** Heartbeat beats and victory chimes are synthesized locally with Web Audio (zero external files). On phones, turn off **silent mode** or use the top speaker toggle.",
+    "helpLimit": "**Hardware limit:** iPhone displays and iOS Safari support up to **5 simultaneous touch points**. All randomness stays 100% on your device.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "helpOptions": "**Round options:** Tap the **pace pill** to cycle **Fast 2s**, **Normal 3s**, or **Slow 4.5s**. Toggle **Skip last** (off by default) to exclude the previous round's chosen finger on **Spin Again** or matching **P1–P5** positions (disabled in 2 Teams mode).",
+    "optionsGroupLabel": "Round options",
+    "paceLabel": "Countdown pace",
+    "paceFast": "⚡ Fast 2s",
+    "paceNormal": "⏱ Normal 3s",
+    "paceSlow": "🥁 Slow 4.5s",
+    "excludePrev": "🚫 Skip last",
+    "excludePrevAria": "Exclude previous winner",
+    "excludePrevDisabled": "Skip last is unavailable in 2 Teams mode",
+    "tagBill": "💸 TREAT!",
+    "tagDrink": "🍻 CHEERS!",
+    "tagTod": "🔥 TURN!",
+    "tagPickup": "🛵 RUNNER!",
+    "resultBillOne": "💸 Thanks for treating, {label}!",
+    "resultBillTwo": "💸 Thanks for treating, {pair}!",
+    "resultDrinkOne": "🍻 Cheers, {label}!",
+    "resultDrinkTwo": "🍻 Cheers, {pair}!",
+    "resultTodOne": "🔥 Your turn, {label}!",
+    "resultTodTwo": "🔥 Double turn: {pair}!",
+    "resultPickupOne": "🛵 Thanks for grabbing food, {label}!",
+    "resultPickupTwo": "🛵 Food run team: {pair}!"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "指尖命運輪盤",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開新分頁）",
+    "share": "分享",
+    "shareCopied": "已複製分享內容！",
+    "shareFailed": "無法分享或複製。",
+    "shareTitle": "指尖命運輪盤",
+    "shareText": "指尖命運輪盤 — 2～5 人同時壓上螢幕，心跳倒數鎖定誰買單、誰喝酒或自動分隊！",
+    "shareResultText": "【{topic}】{result} — 指尖命運輪盤",
+    "soundOn": "關閉音效",
+    "soundOff": "開啟音效",
+    "idleTitle": "2～5 人同時把手指壓在螢幕上",
+    "idleSub": "維持心跳倒數鎖定天選之人！電腦版可直接點擊畫面放置光環，或一鍵模擬多人。",
+    "heroDemo": "🎲 模擬 4 人壓上螢幕",
+    "dockDemo": "🎲 模擬 4 人",
+    "dockReplay": "🔄 再抽一次",
+    "modeOne": "抽 1 人",
+    "modeTwo": "抽 2 人",
+    "modeTeams": "分 2 隊",
+    "modeGroupLabel": "抽籤模式",
+    "topicsGroupLabel": "聚會主題",
+    "hwBadge": "⚡ iPhone 支援最多 5 指",
+    "hintIdle": "點擊空白處放置指尖光環・點現有光環可移除",
+    "hintNeedMore": "至少需要 {n} 根手指才能啟動倒數",
+    "hintCounting": "別放手！心跳加速鎖定中…",
+    "hintLocked": "已鎖定命運！放開手指或點「再抽一次」開新局",
+    "maxFive": "已達 5 指上限（相容 iPhone 螢幕硬體）",
+    "countdownLabel": "心跳鎖定中",
+    "winnerTag": "👑 就是你！",
+    "teamA": "A 隊",
+    "teamB": "B 隊",
+    "resultOne": "👑 天選之人鎖定：{label}！",
+    "resultTwo": "⚡ 雙人鎖定：{pair}！",
+    "resultTeams": "⚔️ 分隊完成：藍隊 {a} 人 vs 粉隊 {b} 人",
+    "topicBillChip": "💸 買單",
+    "topicBillHead": "誰買單？",
+    "topicDrinkChip": "🍻 喝酒",
+    "topicDrinkHead": "誰喝這杯？",
+    "topicTodChip": "🔥 真心話",
+    "topicTodHead": "真心話大冒險",
+    "topicPickupChip": "🛵 拿外送",
+    "topicPickupHead": "誰去拿外送？",
+    "helpPlay": "**多指操作：** 2～5 人同時將手指壓在螢幕上，維持 **心跳倒數**（快 2s／標準 3s／慢 4.5s）即可爆裂鎖定。倒數中途若增減手指，會自動重算倒數。",
+    "helpDesktop": "**電腦模擬：** 點擊空白處放置光環、拖曳可移動位置、單擊光環可移除。按 **模擬 4 人**（或空白鍵）即可立刻體驗完整聲光。",
+    "helpModes": "**三種模式：** **抽 1 人**（需 2 指以上）、**抽 2 人**（需 3 指以上）、**分 2 隊**（需 2 指以上，自動分藍隊與粉隊）。鎖定後點 **再抽一次** 可沿用原位置重抽。",
+    "helpSound": "**音效與靜音提醒：** 所有鼓點與爆裂音效皆由 Web Audio 即時合成（零外部音檔）。手機若無聲音，請確認未開啟側邊 **靜音開關** 或頂列喇叭按鈕。",
+    "helpLimit": "**硬體上限：** iPhone 螢幕與 iOS Safari 同時最多支援 **5 指觸控**。所有亂數抽選皆在本機完成，不上傳任何資料。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "helpOptions": "**節奏與排除：** 點擊 **節奏鈕** 可循環切換 **快 2s / 標準 3s / 慢 4.5s**。開啟 **排除上局**（預設關）會在點 **再抽一次** 或沿用相同 **P1–P5** 位置時自動跳過上一局得主（分 2 隊模式自動停用）。",
+    "optionsGroupLabel": "回合微調",
+    "paceLabel": "倒數節奏",
+    "paceFast": "⚡ 快 2s",
+    "paceNormal": "⏱ 標準 3s",
+    "paceSlow": "🥁 慢 4.5s",
+    "excludePrev": "🚫 排除上局",
+    "excludePrevAria": "排除上一局得主",
+    "excludePrevDisabled": "分 2 隊模式不適用排除上局",
+    "tagBill": "💸 感謝招待",
+    "tagDrink": "🍻 乾杯！",
+    "tagTod": "🔥 輪到你",
+    "tagPickup": "🛵 辛苦跑腿",
+    "resultBillOne": "💸 感謝 {label} 招待！",
+    "resultBillTwo": "💸 感謝 {pair} 請客！",
+    "resultDrinkOne": "🍻 {label} 乾杯！",
+    "resultDrinkTwo": "🍻 {pair} 一起乾杯！",
+    "resultTodOne": "🔥 輪到 {label} 啦！",
+    "resultTodTwo": "🔥 雙人挑戰：{pair}！",
+    "resultPickupOne": "🛵 辛苦 {label} 去拿外送！",
+    "resultPickupTwo": "🛵 辛苦 {pair} 一起拿外送！"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appName": "指尖命运轮盘",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "share": "分享",
+    "shareCopied": "已复制分享内容！",
+    "shareFailed": "无法分享或复制。",
+    "shareTitle": "指尖命运轮盘",
+    "shareText": "指尖命运轮盘 — 2～5 人同时按住屏幕，心跳倒数锁定谁买单、谁喝酒或自动分队！",
+    "shareResultText": "【{topic}】{result} — 指尖命运轮盘",
+    "soundOn": "关闭音效",
+    "soundOff": "开启音效",
+    "idleTitle": "2～5 人同时把手指按在屏幕上",
+    "idleSub": "保持心跳倒数锁定天选之人！电脑端可直接点击放置光环，或一键模拟多人。",
+    "heroDemo": "🎲 模拟 4 人按上屏幕",
+    "dockDemo": "🎲 模拟 4 人",
+    "dockReplay": "🔄 再抽一次",
+    "modeOne": "抽 1 人",
+    "modeTwo": "抽 2 人",
+    "modeTeams": "分 2 队",
+    "modeGroupLabel": "抽签模式",
+    "topicsGroupLabel": "聚会主题",
+    "hwBadge": "⚡ iPhone 最多支持 5 指",
+    "hintIdle": "点击空白处放置光环 · 点击现有光环可移除",
+    "hintNeedMore": "至少需要 {n} 根手指才能开始倒计时",
+    "hintCounting": "别松手！心跳加速锁定中…",
+    "hintLocked": "已锁定命运！松开手指或点“再抽一次”重来",
+    "maxFive": "已达 5 指上限（兼容 iPhone 硬件）",
+    "countdownLabel": "心跳锁定中",
+    "winnerTag": "👑 就是你！",
+    "teamA": "A 队",
+    "teamB": "B 队",
+    "resultOne": "👑 天选之人锁定：{label}！",
+    "resultTwo": "⚡ 双人锁定：{pair}！",
+    "resultTeams": "⚔️ 分队完成：蓝队 {a} 人 vs 粉队 {b} 人",
+    "topicBillChip": "💸 买单",
+    "topicBillHead": "谁买单？",
+    "topicDrinkChip": "🍻 喝酒",
+    "topicDrinkHead": "谁喝这杯？",
+    "topicTodChip": "🔥 真心话",
+    "topicTodHead": "真心话大冒险",
+    "topicPickupChip": "🛵 拿外卖",
+    "topicPickupHead": "谁去拿外卖？",
+    "helpPlay": "**多指操作：** 2～5 人同时将手指按住屏幕，保持 **心跳倒数**（快 2s／标准 3s／慢 4.5s）即可爆裂锁定。中途增减手指会自动重算。",
+    "helpDesktop": "**电脑模拟：** 点击空白处放光环、拖动移动位置、单击光环移除。点 **模拟 4 人**（或空格键）可立即体验。",
+    "helpModes": "**三种模式：** **抽 1 人**（需 2 指以上）、**抽 2 人**（需 3 指以上）、**分 2 队**（需 2 指以上）。",
+    "helpSound": "**音效与静音：** 音效由 Web Audio 本地实时合成。手机无声时请检查侧边 **静音开关**。",
+    "helpLimit": "**硬件上限：** iPhone 与 iOS Safari 最多支持 **5 点触控**。所有随机结果均在本地生成。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "helpOptions": "**节奏与排除：** 点击 **节奏按钮** 可循环切换 **快 2s / 标准 3s / 慢 4.5s**。开启 **排除上局**（默认关）会在点 **再抽一次** 或沿用相同 **P1–P5** 位置时自动跳过上局得主（分 2 队模式停用）。",
+    "optionsGroupLabel": "回合微调",
+    "paceLabel": "倒数节奏",
+    "paceFast": "⚡ 快 2s",
+    "paceNormal": "⏱ 标准 3s",
+    "paceSlow": "🥁 慢 4.5s",
+    "excludePrev": "🚫 排除上局",
+    "excludePrevAria": "排除上一局得主",
+    "excludePrevDisabled": "分 2 队模式不适用排除上局",
+    "tagBill": "💸 感谢招待",
+    "tagDrink": "🍻 干杯！",
+    "tagTod": "🔥 轮到你",
+    "tagPickup": "🛵 辛苦跑腿",
+    "resultBillOne": "💸 感谢 {label} 招待！",
+    "resultBillTwo": "💸 感谢 {pair} 请客！",
+    "resultDrinkOne": "🍻 {label} 干杯！",
+    "resultDrinkTwo": "🍻 {pair} 一起干杯！",
+    "resultTodOne": "🔥 轮到 {label} 啦！",
+    "resultTodTwo": "🔥 双人挑战：{pair}！",
+    "resultPickupOne": "🛵 辛苦 {label} 去拿外卖！",
+    "resultPickupTwo": "🛵 辛苦 {pair} 一起拿外卖！"
+  },
+  "ja": {
+    "name": "日本語",
+    "appName": "指先ルーレット",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "moreAppsAria": "TaiOne の他のアプリを見る（新しいタブで開く）",
+    "share": "共有",
+    "shareCopied": "コピーしました！",
+    "shareFailed": "共有またはコピーできませんでした。",
+    "shareTitle": "指先ルーレット",
+    "shareText": "フィンガールーレット — 2〜5本の指を置いて、お会計・乾杯・チーム分けを瞬時に決定！",
+    "shareResultText": "【{topic}】{result} — 指先ルーレット",
+    "soundOn": "音を消す",
+    "soundOff": "音を出す",
+    "idleTitle": "2〜5人で同時に画面を指で押す",
+    "idleSub": "鼓動カウントダウンでロックオン！PCはクリックでリング配置、または4人デモを試せます。",
+    "heroDemo": "🎲 4人でデモ実行",
+    "dockDemo": "🎲 4人デモ",
+    "dockReplay": "🔄 もう一度",
+    "modeOne": "1人選ぶ",
+    "modeTwo": "2人選ぶ",
+    "modeTeams": "2チーム",
+    "modeGroupLabel": "抽選モード",
+    "topicsGroupLabel": "お題",
+    "hwBadge": "⚡ iPhone 最大5本指",
+    "hintIdle": "空白をクリックで追加・リングをクリックで削除",
+    "hintNeedMore": "開始するには最低 {n} 本の指が必要です",
+    "hintCounting": "離さないで！ロックオン中…",
+    "hintLocked": "決定！指を離すか「もう一度」をタップ",
+    "maxFive": "最大5本指までです（iPhone仕様）",
+    "countdownLabel": "ロックオン中",
+    "winnerTag": "👑 当選！",
+    "teamA": "Aチーム",
+    "teamB": "Bチーム",
+    "resultOne": "👑 選ばれたのは {label}！",
+    "resultTwo": "⚡ 2人選出：{pair}！",
+    "resultTeams": "⚔️ チーム分け：青 {a} vs ピンク {b}",
+    "topicBillChip": "💸 お会計",
+    "topicBillHead": "誰が払う？",
+    "topicDrinkChip": "🍻 乾杯",
+    "topicDrinkHead": "誰が飲む？",
+    "topicTodChip": "🔥 罰ゲーム",
+    "topicTodHead": "真実か挑戦か",
+    "topicPickupChip": "🛵 受け取り",
+    "topicPickupHead": "誰が取りに行く？",
+    "helpPlay": "**マルチタッチ:** 2〜5人で同時に指を置き、**カウントダウン**（2秒 / 3秒 / 4.5秒）が終わるまでキープ。指を増減するとリセットされます。",
+    "helpDesktop": "**PC操作：** 空白をクリックで追加、ドラッグで移動、リングをクリックで削除。**4人デモ**（または Space）ですぐ試せます。",
+    "helpModes": "**モード：** **1人選ぶ**（2本〜）、**2人選ぶ**（3本〜）、**2チーム**（2本〜）。",
+    "helpSound": "**音声：** Web Audioでローカル合成。スマホで音が出ない場合は **消音モード** を確認してください。",
+    "helpLimit": "**上限：** iPhone / iOS Safari は最大 **5点マルチタッチ** 対応。抽選はすべて端末内で完結します。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "helpOptions": "**ラウンド設定:** **ペース**ボタンで **速 2s / 標準 3s / 遅 4.5s** を切替。**前回除外**（初期オフ）をオンにすると、**もう一度**や同じ **P1–P5** 位置で前回の当選者をスキップします（2チームでは無効）。",
+    "optionsGroupLabel": "ラウンド設定",
+    "paceLabel": "カウントペース",
+    "paceFast": "⚡ 速 2s",
+    "paceNormal": "⏱ 標準 3s",
+    "paceSlow": "🥁 遅 4.5s",
+    "excludePrev": "🚫 前回除外",
+    "excludePrevAria": "前回の当選者を除外",
+    "excludePrevDisabled": "2チームモードでは前回除外は使えません",
+    "tagBill": "💸 ごちそう！",
+    "tagDrink": "🍻 乾杯！",
+    "tagTod": "🔥 あなたの番",
+    "tagPickup": "🛵 おつかれ！",
+    "resultBillOne": "💸 {label} ごちそうさま！",
+    "resultBillTwo": "💸 {pair} ごちそうさま！",
+    "resultDrinkOne": "🍻 {label} 乾杯！",
+    "resultDrinkTwo": "🍻 {pair} で乾杯！",
+    "resultTodOne": "🔥 {label} の番です！",
+    "resultTodTwo": "🔥 ダブル挑戦：{pair}！",
+    "resultPickupOne": "🛵 {label} 受取ありがとう！",
+    "resultPickupTwo": "🛵 {pair} 受取ありがとう！"
+  },
+  "ko": {
+    "name": "한국어",
+    "appName": "손가락 룰렛",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "moreAppsAria": "TaiOne의 다른 앱 보기 (새 탭에서 열기)",
+    "share": "공유",
+    "shareCopied": "공유 내용이 복사되었습니다!",
+    "shareFailed": "공유하거나 복사할 수 없습니다.",
+    "shareTitle": "손가락 룰렛",
+    "shareText": "핑거 룰렛 — 2~5명이 손가락을 올려 계산, 벌주, 팀 나누기를 한 번에!",
+    "shareResultText": "[{topic}] {result} — 손가락 룰렛",
+    "soundOn": "소리 끄기",
+    "soundOff": "소리 켜기",
+    "idleTitle": "2~5명이 동시에 화면에 손가락을 대세요",
+    "idleSub": "심장박동 카운트다운 동안 유지하세요! PC에서는 클릭으로 추가하거나 4인 데모를 실행하세요.",
+    "heroDemo": "🎲 4인 시뮬레이션",
+    "dockDemo": "🎲 4인 데모",
+    "dockReplay": "🔄 다시 뽑기",
+    "modeOne": "1명 선택",
+    "modeTwo": "2명 선택",
+    "modeTeams": "2팀 나누기",
+    "modeGroupLabel": "선택 모드",
+    "topicsGroupLabel": "주제",
+    "hwBadge": "⚡ iPhone 최대 5손가락",
+    "hintIdle": "빈 곳 클릭으로 추가 · 원 클릭으로 제거",
+    "hintNeedMore": "카운트다운에 최소 {n}개의 손가락이 필요합니다",
+    "hintCounting": "떼지 마세요! 대상 잠금 중…",
+    "hintLocked": "결정 완료! 손을 떼거나 다시 뽑기를 누르세요",
+    "maxFive": "최대 5손가락까지 지원합니다 (iPhone 제한)",
+    "countdownLabel": "대상 잠금 중",
+    "winnerTag": "👑 당첨!",
+    "teamA": "A팀",
+    "teamB": "B팀",
+    "resultOne": "👑 당첨자: {label}!",
+    "resultTwo": "⚡ 2명 당첨: {pair}!",
+    "resultTeams": "⚔️ 팀 구성: 시안 {a} vs 핑크 {b}",
+    "topicBillChip": "💸 계산",
+    "topicBillHead": "누가 낼까?",
+    "topicDrinkChip": "🍻 한 잔",
+    "topicDrinkHead": "누가 마실까?",
+    "topicTodChip": "🔥 진실게임",
+    "topicTodHead": "진실 혹은 도전",
+    "topicPickupChip": "🛵 배달",
+    "topicPickupHead": "누가 받아올까?",
+    "helpPlay": "**멀티터치:** 2~5명이 동시에 손가락을 올려 **카운트다운**(2초 / 3초 / 4.5초) 동안 유지하세요. 손가락이 바뀌면 다시 시작합니다.",
+    "helpDesktop": "**데스크톱:** 클릭으로 추가, 드래그로 이동, 원 클릭으로 제거. **4인 데모**로 바로 체험할 수 있습니다.",
+    "helpModes": "**모드:** **1명 선택**(2+), **2명 선택**(3+), **2팀 나누기**(2+).",
+    "helpSound": "**소리:** Web Audio로 기기 내에서 합성됩니다. 소리가 안 나면 **무음 모드**를 확인하세요.",
+    "helpLimit": "**하드웨어 제한:** iPhone은 최대 **5개 동시 터치**를 지원합니다. 모든 추첨은 기기 내에서 처리됩니다.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "helpOptions": "**라운드 옵션:** **속도 버튼**으로 **빠름 2s / 보통 3s / 느림 4.5s** 전환. **이전 제외**(기본 꺼짐)를 켜면 **다시 뽑기**나 같은 **P1–P5** 위치에서 이전 당첨자를 건너뜁니다(2팀 모드 비활성화).",
+    "optionsGroupLabel": "라운드 옵션",
+    "paceLabel": "카운트 속도",
+    "paceFast": "⚡ 빠름 2s",
+    "paceNormal": "⏱ 보통 3s",
+    "paceSlow": "🥁 느림 4.5s",
+    "excludePrev": "🚫 이전 제외",
+    "excludePrevAria": "이전 라운드 당첨자 제외",
+    "excludePrevDisabled": "2팀 모드에서는 이전 제외를 사용할 수 없습니다",
+    "tagBill": "💸 잘 먹겠어!",
+    "tagDrink": "🍻 건배!",
+    "tagTod": "🔥 네 차례!",
+    "tagPickup": "🛵 수고했어!",
+    "resultBillOne": "💸 {label} 잘 먹겠습니다!",
+    "resultBillTwo": "💸 {pair} 잘 먹겠습니다!",
+    "resultDrinkOne": "🍻 {label} 건배!",
+    "resultDrinkTwo": "🍻 {pair} 같이 건배!",
+    "resultTodOne": "🔥 {label} 차례입니다!",
+    "resultTodTwo": "🔥 더블 도전: {pair}!",
+    "resultPickupOne": "🛵 {label} 픽업 고마워요!",
+    "resultPickupTwo": "🛵 {pair} 픽업 고마워요!"
+  },
+  "es": {
+    "name": "Español",
+    "appName": "Ruleta de Dedos",
+    "moreApps": "Explorar más apps de TaiOne ↗",
+    "moreAppsAria": "Explorar más apps de TaiOne (se abre en una pestaña nueva)",
+    "share": "Compartir",
+    "shareCopied": "¡Texto copiado!",
+    "shareFailed": "No se pudo compartir ni copiar.",
+    "shareTitle": "Ruleta de Dedos",
+    "shareText": "Ruleta de Dedos — ¡Pon 2–5 dedos para decidir quién paga, bebe o forma equipos!",
+    "shareResultText": "{topic} {result} — Ruleta de Dedos",
+    "soundOn": "Silenciar",
+    "soundOff": "Activar sonido",
+    "idleTitle": "2–5 jugadores ponen sus dedos en la pantalla",
+    "idleSub": "Mantén durante la cuenta atrás con latidos. En PC haz clic o prueba la demo de 4.",
+    "heroDemo": "🎲 Simular 4 jugadores",
+    "dockDemo": "🎲 Demo 4J",
+    "dockReplay": "🔄 Otra vez",
+    "modeOne": "Elegir 1",
+    "modeTwo": "Elegir 2",
+    "modeTeams": "2 equipos",
+    "modeGroupLabel": "Modo de selección",
+    "topicsGroupLabel": "Tema",
+    "hwBadge": "⚡ iPhone máx. 5 dedos",
+    "hintIdle": "Clic para añadir · Clic en un anillo para quitar",
+    "hintNeedMore": "Se necesitan al menos {n} dedos",
+    "hintCounting": "¡No sueltes! Fijando objetivo…",
+    "hintLocked": "¡Listo! Levanta los dedos o pulsa Otra vez",
+    "maxFive": "Límite de 5 dedos (tope de iPhone)",
+    "countdownLabel": "FIJANDO OBJETIVO",
+    "winnerTag": "👑 ¡ELEGIDO!",
+    "teamA": "EQUIPO A",
+    "teamB": "EQUIPO B",
+    "resultOne": "👑 Elegido: {label}!",
+    "resultTwo": "⚡ Pareja elegida: {pair}!",
+    "resultTeams": "⚔️ Equipos: Cian {a} vs Rosa {b}",
+    "topicBillChip": "💸 Cuenta",
+    "topicBillHead": "¿Quién paga?",
+    "topicDrinkChip": "🍻 Bebida",
+    "topicDrinkHead": "¿Quién bebe?",
+    "topicTodChip": "🔥 Verdad",
+    "topicTodHead": "Verdad o reto",
+    "topicPickupChip": "🛵 Pedido",
+    "topicPickupHead": "¿Quién recoge?",
+    "helpPlay": "**Multitáctil:** Coloca 2–5 dedos juntos y mantén durante la **cuenta atrás** (2s / 3s / 4.5s). Si añades o levantas un dedo, se reinicia.",
+    "helpDesktop": "**Escritorio:** Haz clic para añadir, arrastra para mover o pulsa **Demo 4J**.",
+    "helpModes": "**Modos:** **Elegir 1**, **Elegir 2** y **2 equipos**.",
+    "helpSound": "**Sonido:** Sintetizado con Web Audio sin conexión. Revisa el modo silencio.",
+    "helpLimit": "**Límite:** iPhone admite hasta **5 toques simultáneos**.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "helpOptions": "**Opciones:** Pulsa el botón de **ritmo** para alternar **Rápido 2s / Normal 3s / Lento 4.5s**. **Omitir último** (desactivado por defecto) salta al ganador anterior al pulsar **Girar otra vez** o mantener posiciones **P1–P5** (inactivo en 2 equipos).",
+    "optionsGroupLabel": "Opciones de ronda",
+    "paceLabel": "Ritmo de cuenta",
+    "paceFast": "⚡ Rápido 2s",
+    "paceNormal": "⏱ Normal 3s",
+    "paceSlow": "🥁 Lento 4.5s",
+    "excludePrev": "🚫 Sin último",
+    "excludePrevAria": "Excluir ganador anterior",
+    "excludePrevDisabled": "No disponible en modo 2 equipos",
+    "tagBill": "💸 ¡INVITA!",
+    "tagDrink": "🍻 ¡SALUD!",
+    "tagTod": "🔥 ¡TU TURNO!",
+    "tagPickup": "🛵 ¡RECOGIDA!",
+    "resultBillOne": "💸 ¡Gracias por invitar, {label}!",
+    "resultBillTwo": "💸 ¡Gracias por invitar, {pair}!",
+    "resultDrinkOne": "🍻 ¡Salud, {label}!",
+    "resultDrinkTwo": "🍻 ¡Salud, {pair}!",
+    "resultTodOne": "🔥 ¡Tu turno, {label}!",
+    "resultTodTwo": "🔥 Reto doble: {pair}!",
+    "resultPickupOne": "🛵 ¡Gracias por recoger, {label}!",
+    "resultPickupTwo": "🛵 Equipo de recogida: {pair}!"
+  },
+  "pt": {
+    "name": "Português",
+    "appName": "Roleta de Dedos",
+    "moreApps": "Ver mais apps de TaiOne ↗",
+    "moreAppsAria": "Ver mais apps de TaiOne (abre em nova aba)",
+    "share": "Compartilhar",
+    "shareCopied": "Texto copiado!",
+    "shareFailed": "Não foi possível compartilhar.",
+    "shareTitle": "Roleta de Dedos",
+    "shareText": "Roleta de Dedos — Coloque 2–5 dedos na tela para decidir quem paga, bebe ou forma times!",
+    "shareResultText": "{topic} {result} — Roleta de Dedos",
+    "soundOn": "Silenciar",
+    "soundOff": "Ativar som",
+    "idleTitle": "2–5 jogadores pressionam a tela",
+    "idleSub": "Segure até o fim da contagem com batimentos. No PC clique ou use a demo de 4 jogadores.",
+    "heroDemo": "🎲 Simular 4 jogadores",
+    "dockDemo": "🎲 Demo 4J",
+    "dockReplay": "🔄 Sortear de novo",
+    "modeOne": "Escolher 1",
+    "modeTwo": "Escolher 2",
+    "modeTeams": "2 times",
+    "modeGroupLabel": "Modo de sorteio",
+    "topicsGroupLabel": "Tema",
+    "hwBadge": "⚡ iPhone máx. 5 dedos",
+    "hintIdle": "Clique para adicionar · Clique no anel para remover",
+    "hintNeedMore": "Precisa de pelo menos {n} dedos",
+    "hintCounting": "Segure firme! Sorteando…",
+    "hintLocked": "Definido! Tire os dedos ou clique Sortear de novo",
+    "maxFive": "Limite de 5 dedos (padrão iPhone)",
+    "countdownLabel": "TRAVANDO ALVO",
+    "winnerTag": "👑 ESCOLHIDO!",
+    "teamA": "TIME A",
+    "teamB": "TIME B",
+    "resultOne": "👑 Escolhido: {label}!",
+    "resultTwo": "⚡ Dupla escolhida: {pair}!",
+    "resultTeams": "⚔️ Times: Ciano {a} vs Rosa {b}",
+    "topicBillChip": "💸 Conta",
+    "topicBillHead": "Quem paga?",
+    "topicDrinkChip": "🍻 Bebida",
+    "topicDrinkHead": "Quem bebe?",
+    "topicTodChip": "🔥 Desafio",
+    "topicTodHead": "Verdade ou desafio",
+    "topicPickupChip": "🛵 Pedido",
+    "topicPickupHead": "Quem busca?",
+    "helpPlay": "**Multitoque:** Coloque 2–5 dedos juntos e segure durante a **contagem** (2s / 3s / 4.5s). Adicionar ou soltar um dedo reinicia o tempo.",
+    "helpDesktop": "**Desktop:** Clique para adicionar, arraste para mover ou use **Demo 4J**.",
+    "helpModes": "**Modos:** **Escolher 1**, **Escolher 2** e **2 times**.",
+    "helpSound": "**Som:** Gerado offline via Web Audio. Confira o modo silencioso.",
+    "helpLimit": "**Limite:** iPhone suporta até **5 toques simultâneos**.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "helpOptions": "**Opções:** Toque no botão de **ritmo** para alternar **Rápido 2s / Normal 3s / Lento 4.5s**. **Pular último** (desligado por padrão) exclui o último sorteado em **Girar de novo** ou posições **P1–P5** (desativado em 2 times).",
+    "optionsGroupLabel": "Opções da rodada",
+    "paceLabel": "Ritmo da contagem",
+    "paceFast": "⚡ Rápido 2s",
+    "paceNormal": "⏱ Normal 3s",
+    "paceSlow": "🥁 Lento 4.5s",
+    "excludePrev": "🚫 Pular último",
+    "excludePrevAria": "Excluir último sorteado",
+    "excludePrevDisabled": "Indisponível no modo 2 times",
+    "tagBill": "💸 VALEU!",
+    "tagDrink": "🍻 SAÚDE!",
+    "tagTod": "🔥 SUA VEZ!",
+    "tagPickup": "🛵 ENTREGA!",
+    "resultBillOne": "💸 Obrigado por pagar, {label}!",
+    "resultBillTwo": "💸 Obrigado por pagar, {pair}!",
+    "resultDrinkOne": "🍻 Saúde, {label}!",
+    "resultDrinkTwo": "🍻 Saúde, {pair}!",
+    "resultTodOne": "🔥 Sua vez, {label}!",
+    "resultTodTwo": "🔥 Desafio duplo: {pair}!",
+    "resultPickupOne": "🛵 Valeu por buscar, {label}!",
+    "resultPickupTwo": "🛵 Dupla da entrega: {pair}!"
+  },
+  "fr": {
+    "name": "Français",
+    "appName": "Roulette tactile",
+    "moreApps": "Découvrir d’autres apps de TaiOne ↗",
+    "moreAppsAria": "Découvrir d’autres apps de TaiOne (nouvel onglet)",
+    "share": "Partager",
+    "shareCopied": "Texte copié !",
+    "shareFailed": "Partage impossible.",
+    "shareTitle": "Roulette tactile",
+    "shareText": "Roulette des Doigts — Posez 2–5 doigts pour décider qui paie, boit ou fait les équipes !",
+    "shareResultText": "{topic} {result} — Roulette tactile",
+    "soundOn": "Couper le son",
+    "soundOff": "Activer le son",
+    "idleTitle": "2 à 5 joueurs posent un doigt sur l’écran",
+    "idleSub": "Maintenez pendant le compte à rebours. Sur ordinateur, cliquez ou lancez la démo 4 joueurs.",
+    "heroDemo": "🎲 Simuler 4 joueurs",
+    "dockDemo": "🎲 Démo 4J",
+    "dockReplay": "🔄 Rejouer",
+    "modeOne": "Choisir 1",
+    "modeTwo": "Choisir 2",
+    "modeTeams": "2 équipes",
+    "modeGroupLabel": "Mode",
+    "topicsGroupLabel": "Thème",
+    "hwBadge": "⚡ iPhone max 5 doigts",
+    "hintIdle": "Cliquez pour ajouter · Cliquez sur un anneau pour retirer",
+    "hintNeedMore": "Au moins {n} doigts requis",
+    "hintCounting": "Tenez bon ! Sélection…",
+    "hintLocked": "C’est choisi ! Levez les doigts ou cliquez Rejouer",
+    "maxFive": "Limite de 5 doigts (iPhone)",
+    "countdownLabel": "VERROUILLAGE",
+    "winnerTag": "👑 CHOISI !",
+    "teamA": "ÉQUIPE A",
+    "teamB": "ÉQUIPE B",
+    "resultOne": "👑 Choisi : {label} !",
+    "resultTwo": "⚡ Duo choisi : {pair} !",
+    "resultTeams": "⚔️ Équipes : Cyan {a} vs Rose {b}",
+    "topicBillChip": "💸 Addition",
+    "topicBillHead": "Qui paie ?",
+    "topicDrinkChip": "🍻 Verre",
+    "topicDrinkHead": "Qui boit ?",
+    "topicTodChip": "🔥 Vérité",
+    "topicTodHead": "Action ou vérité",
+    "topicPickupChip": "🛵 Livraison",
+    "topicPickupHead": "Qui va chercher ?",
+    "helpPlay": "**Multi-touch :** Posez 2–5 doigts ensemble et maintenez pendant le **compte à rebours** (2s / 3s / 4.5s). Tout changement relance le chrono.",
+    "helpDesktop": "**Ordinateur :** Cliquez pour placer, glissez pour déplacer, ou utilisez **Démo 4J**.",
+    "helpModes": "**Modes :** **Choisir 1**, **Choisir 2** et **2 équipes**.",
+    "helpSound": "**Son :** Synthèse Web Audio locale. Vérifiez le mode silencieux.",
+    "helpLimit": "**Limite :** iPhone gère jusqu’à **5 doigts simultanés**.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "helpOptions": "**Options :** Touchez le **rythme** pour alterner **Rapide 2s / Normal 3s / Lent 4.5s**. **Exclure dernier** (inactif par défaut) saute le dernier choisi avec **Relancer** ou les places **P1–P5** (désactivé en 2 équipes).",
+    "optionsGroupLabel": "Options de manche",
+    "paceLabel": "Rythme du compte",
+    "paceFast": "⚡ Rapide 2s",
+    "paceNormal": "⏱ Normal 3s",
+    "paceSlow": "🥁 Lent 4.5s",
+    "excludePrev": "🚫 Exclure dernier",
+    "excludePrevAria": "Exclure le gagnant précédent",
+    "excludePrevDisabled": "Indisponible en mode 2 équipes",
+    "tagBill": "💸 MERCI !",
+    "tagDrink": "🍻 SANTÉ !",
+    "tagTod": "🔥 À TOI !",
+    "tagPickup": "🛵 COURSIER !",
+    "resultBillOne": "💸 Merci pour l'addition, {label} !",
+    "resultBillTwo": "💸 Merci pour l'addition, {pair} !",
+    "resultDrinkOne": "🍻 Santé, {label} !",
+    "resultDrinkTwo": "🍻 Santé, {pair} !",
+    "resultTodOne": "🔥 À toi, {label} !",
+    "resultTodTwo": "🔥 Double défi : {pair} !",
+    "resultPickupOne": "🛵 Merci d'aller chercher, {label} !",
+    "resultPickupTwo": "🛵 Duo livraison : {pair} !"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appName": "Fingerroulette",
+    "moreApps": "Weitere Apps von TaiOne entdecken ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in neuem Tab)",
+    "share": "Teilen",
+    "shareCopied": "Text kopiert!",
+    "shareFailed": "Teilen nicht möglich.",
+    "shareTitle": "Fingerroulette",
+    "shareText": "Fingerroulette — 2–5 Finger auflegen und entscheiden, wer zahlt, trinkt oder Teams bildet!",
+    "shareResultText": "{topic} {result} — Fingerroulette",
+    "soundOn": "Ton aus",
+    "soundOff": "Ton an",
+    "idleTitle": "2–5 Spieler legen Finger auf den Bildschirm",
+    "idleSub": "Während des Herzschlag-Countdowns halten! Am PC klicken oder 4-Spieler-Demo starten.",
+    "heroDemo": "🎲 4 Spieler simulieren",
+    "dockDemo": "🎲 4P-Demo",
+    "dockReplay": "🔄 Nochmal",
+    "modeOne": "1 wählen",
+    "modeTwo": "2 wählen",
+    "modeTeams": "2 Teams",
+    "modeGroupLabel": "Modus",
+    "topicsGroupLabel": "Thema",
+    "hwBadge": "⚡ iPhone max. 5 Finger",
+    "hintIdle": "Klicken zum Hinzufügen · Ring anklicken zum Entfernen",
+    "hintNeedMore": "Mindestens {n} Finger nötig",
+    "hintCounting": "Halten! Ziel wird gewählt…",
+    "hintLocked": "Ausgewählt! Finger heben oder Nochmal tippen",
+    "maxFive": "Limit: 5 Finger (iPhone-Grenze)",
+    "countdownLabel": "ZIEL WIRD GEWÄHLT",
+    "winnerTag": "👑 GEWÄHLT!",
+    "teamA": "TEAM A",
+    "teamB": "TEAM B",
+    "resultOne": "👑 Gewählt: {label}!",
+    "resultTwo": "⚡ Paar: {pair}!",
+    "resultTeams": "⚔️ Teams: Cyan {a} vs Pink {b}",
+    "topicBillChip": "💸 Rechnung",
+    "topicBillHead": "Wer zahlt?",
+    "topicDrinkChip": "🍻 Drink",
+    "topicDrinkHead": "Wer trinkt?",
+    "topicTodChip": "🔥 Pflicht",
+    "topicTodHead": "Wahrheit oder Pflicht",
+    "topicPickupChip": "🛵 Essen",
+    "topicPickupHead": "Wer holt ab?",
+    "helpPlay": "**Multitouch:** 2–5 Finger zusammen auflegen und den **Countdown** (2s / 3s / 4.5s) durchhalten. Hinzufügen oder Anheben startet neu.",
+    "helpDesktop": "**Desktop:** Klicken, ziehen oder **4P-Demo** starten.",
+    "helpModes": "**Modi:** **1 wählen**, **2 wählen**, **2 Teams**.",
+    "helpSound": "**Ton:** Lokal per Web Audio erzeugt. Stummschalter prüfen.",
+    "helpLimit": "**Limit:** iPhone unterstützt bis zu **5 Finger**.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "helpOptions": "**Rundenoptionen:** Mit dem **Tempo-Knopf** zwischen **Schnell 2s / Normal 3s / Langsam 4.5s** wechseln. **Letzten auslassen** (standardmäßig aus) überspringt den letzten Treffer bei **Nochmal** oder gleichen **P1–P5**-Plätzen (bei 2 Teams aus).",
+    "optionsGroupLabel": "Rundenoptionen",
+    "paceLabel": "Countdown-Tempo",
+    "paceFast": "⚡ Schnell 2s",
+    "paceNormal": "⏱ Normal 3s",
+    "paceSlow": "🥁 Langsam 4.5s",
+    "excludePrev": "🚫 Letzten aus",
+    "excludePrevAria": "Vorherigen Gewinner ausschließen",
+    "excludePrevDisabled": "Im 2-Teams-Modus nicht verfügbar",
+    "tagBill": "💸 DANKE!",
+    "tagDrink": "🍻 PROST!",
+    "tagTod": "🔥 DU BIST!",
+    "tagPickup": "🛵 HOLER!",
+    "resultBillOne": "💸 Danke fürs Einladen, {label}!",
+    "resultBillTwo": "💸 Danke fürs Einladen, {pair}!",
+    "resultDrinkOne": "🍻 Prost, {label}!",
+    "resultDrinkTwo": "🍻 Prost, {pair}!",
+    "resultTodOne": "🔥 Du bist dran, {label}!",
+    "resultTodTwo": "🔥 Doppelrunde: {pair}!",
+    "resultPickupOne": "🛵 Danke fürs Abholen, {label}!",
+    "resultPickupTwo": "🛵 Abholteam: {pair}!"
+  },
+  "it": {
+    "name": "Italiano",
+    "appName": "Roulette delle Dita",
+    "moreApps": "Scopri altre app di TaiOne ↗",
+    "moreAppsAria": "Scopri altre app di TaiOne (nuova scheda)",
+    "share": "Condividi",
+    "shareCopied": "Testo copiato!",
+    "shareFailed": "Impossibile condividere.",
+    "shareTitle": "Roulette delle Dita",
+    "shareText": "Roulette delle Dita — Metti 2–5 dita per decidere chi paga, beve o fa squadra!",
+    "shareResultText": "{topic} {result} — Roulette delle Dita",
+    "soundOn": "Disattiva audio",
+    "soundOff": "Attiva audio",
+    "idleTitle": "2–5 giocatori poggiano un dito sullo schermo",
+    "idleSub": "Tieni premuto durante il conto alla rovescia! Da desktop clicca o prova la demo a 4.",
+    "heroDemo": "🎲 Simula 4 giocatori",
+    "dockDemo": "🎲 Demo 4G",
+    "dockReplay": "🔄 Ancora",
+    "modeOne": "Scegli 1",
+    "modeTwo": "Scegli 2",
+    "modeTeams": "2 squadre",
+    "modeGroupLabel": "Modalità",
+    "topicsGroupLabel": "Tema",
+    "hwBadge": "⚡ iPhone max 5 dita",
+    "hintIdle": "Clic per aggiungere · Clic su un anello per togliere",
+    "hintNeedMore": "Servono almeno {n} dita",
+    "hintCounting": "Tieni fermo! Estrazione…",
+    "hintLocked": "Scelto! Alza le dita o tocca Ancora",
+    "maxFive": "Limite di 5 dita (iPhone)",
+    "countdownLabel": "BLOCCO BERSAGLIO",
+    "winnerTag": "👑 SCELTO!",
+    "teamA": "SQUADRA A",
+    "teamB": "SQUADRA B",
+    "resultOne": "👑 Scelto: {label}!",
+    "resultTwo": "⚡ Coppia scelta: {pair}!",
+    "resultTeams": "⚔️ Squadre: Ciano {a} vs Rosa {b}",
+    "topicBillChip": "💸 Conto",
+    "topicBillHead": "Chi paga?",
+    "topicDrinkChip": "🍻 Drink",
+    "topicDrinkHead": "Chi beve?",
+    "topicTodChip": "🔥 Obbligo",
+    "topicTodHead": "Obbligo o verità",
+    "topicPickupChip": "🛵 Consegna",
+    "topicPickupHead": "Chi ritira?",
+    "helpPlay": "**Multi-touch:** Appoggia 2–5 dita insieme e tieni durante il **conto alla rovescia** (2s / 3s / 4.5s). Ogni cambio lo azzera.",
+    "helpDesktop": "**Desktop:** Clicca, trascina o usa **Demo 4G**.",
+    "helpModes": "**Modalità:** **Scegli 1**, **Scegli 2**, **2 squadre**.",
+    "helpSound": "**Audio:** Sintetizzato offline con Web Audio.",
+    "helpLimit": "**Limite:** iPhone supporta fino a **5 dita**.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "helpOptions": "**Opzioni:** Tocca il **ritmo** per passare tra **Veloce 2s / Normale 3s / Lento 4.5s**. **Salta ultimo** (spento di default) esclude il precedente su **Rigira** o posizioni **P1–P5** (disattivo in 2 squadre).",
+    "optionsGroupLabel": "Opzioni turno",
+    "paceLabel": "Ritmo conto",
+    "paceFast": "⚡ Veloce 2s",
+    "paceNormal": "⏱ Normale 3s",
+    "paceSlow": "🥁 Lento 4.5s",
+    "excludePrev": "🚫 Salta ultimo",
+    "excludePrevAria": "Escludi vincitore precedente",
+    "excludePrevDisabled": "Non attivo in modalità 2 squadre",
+    "tagBill": "💸 GRAZIE!",
+    "tagDrink": "🍻 CIN CIN!",
+    "tagTod": "🔥 TOCCA A TE",
+    "tagPickup": "🛵 GRAZIE!",
+    "resultBillOne": "💸 Grazie per aver offerto, {label}!",
+    "resultBillTwo": "💸 Grazie per aver offerto, {pair}!",
+    "resultDrinkOne": "🍻 Cin cin, {label}!",
+    "resultDrinkTwo": "🍻 Cin cin, {pair}!",
+    "resultTodOne": "🔥 Tocca a te, {label}!",
+    "resultTodTwo": "🔥 Doppio turno: {pair}!",
+    "resultPickupOne": "🛵 Grazie per il ritiro, {label}!",
+    "resultPickupTwo": "🛵 Squadra ritiro: {pair}!"
+  },
+  "ru": {
+    "name": "Русский",
+    "appName": "Рулетка пальцев",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "moreAppsAria": "Другие приложения TaiOne (в новой вкладке)",
+    "share": "Поделиться",
+    "shareCopied": "Скопировано!",
+    "shareFailed": "Не удалось поделиться.",
+    "shareTitle": "Рулетка пальцев",
+    "shareText": "Пальцевая рулетка — 2–5 пальцев на экран, чтобы решить, кто платит, пьёт или делит команды!",
+    "shareResultText": "{topic} {result} — Рулетка пальцев",
+    "soundOn": "Выкл. звук",
+    "soundOff": "Вкл. звук",
+    "idleTitle": "2–5 игроков держат пальцы на экране",
+    "idleSub": "Держите до конца отсчёта! На ПК кликните или запустите демо.",
+    "heroDemo": "🎲 Демо на 4 игрока",
+    "dockDemo": "🎲 Демо 4",
+    "dockReplay": "🔄 Ещё раз",
+    "modeOne": "Выбрать 1",
+    "modeTwo": "Выбрать 2",
+    "modeTeams": "2 команды",
+    "modeGroupLabel": "Режим",
+    "topicsGroupLabel": "Тема",
+    "hwBadge": "⚡ iPhone макс. 5",
+    "hintIdle": "Клик — добавить · Клик по кольцу — убрать",
+    "hintNeedMore": "Нужно минимум {n} пальцев",
+    "hintCounting": "Не отпускайте! Выбор…",
+    "hintLocked": "Готово! Уберите пальцы или нажмите Ещё раз",
+    "maxFive": "Лимит 5 пальцев (iPhone)",
+    "countdownLabel": "ВЫБОР ЦЕЛИ",
+    "winnerTag": "👑 ВЫБРАН!",
+    "teamA": "КОМАНДА A",
+    "teamB": "КОМАНДА B",
+    "resultOne": "👑 Выбран: {label}!",
+    "resultTwo": "⚡ Пара: {pair}!",
+    "resultTeams": "⚔️ Команды: {a} vs {b}",
+    "topicBillChip": "💸 Счёт",
+    "topicBillHead": "Кто платит?",
+    "topicDrinkChip": "🍻 Напиток",
+    "topicDrinkHead": "Кто пьёт?",
+    "topicTodChip": "🔥 Правда",
+    "topicTodHead": "Правда или действие",
+    "topicPickupChip": "🛵 Заказ",
+    "topicPickupHead": "Кто заберёт?",
+    "helpPlay": "**Мультитач:** Положите 2–5 пальцев вместе и держите во время **отсчёта** (2с / 3с / 4.5с). Любое изменение сбрасывает таймер.",
+    "helpDesktop": "**ПК:** Кликайте для колец или нажмите **Демо 4**.",
+    "helpModes": "**Режимы:** **Выбрать 1**, **Выбрать 2**, **2 команды**.",
+    "helpSound": "**Звук:** Web Audio работает без интернета.",
+    "helpLimit": "**Лимит:** iPhone поддерживает до **5 касаний**.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "helpOptions": "**Параметры:** Нажмите кнопку **темпа**, чтобы выбрать **Быстро 2s / Обычно 3s / Медленно 4.5s**. **Без прошлого** (выкл. по умолчанию) пропускает прошлого выбранного при **Ещё раз** или тех же местах **P1–P5** (откл. в 2 командах).",
+    "optionsGroupLabel": "Параметры раунда",
+    "paceLabel": "Темп отсчёта",
+    "paceFast": "⚡ Быстро 2s",
+    "paceNormal": "⏱ Обычно 3s",
+    "paceSlow": "🥁 Медленно 4.5s",
+    "excludePrev": "🚫 Без прошлого",
+    "excludePrevAria": "Исключить прошлого победителя",
+    "excludePrevDisabled": "Недоступно в режиме 2 команд",
+    "tagBill": "💸 СПАСИБО!",
+    "tagDrink": "🍻 УРА!",
+    "tagTod": "🔥 ТВОЙ ХОД",
+    "tagPickup": "🛵 КУРЬЕР!",
+    "resultBillOne": "💸 Спасибо за угощение, {label}!",
+    "resultBillTwo": "💸 Спасибо за угощение, {pair}!",
+    "resultDrinkOne": "🍻 До дна, {label}!",
+    "resultDrinkTwo": "🍻 За здоровье, {pair}!",
+    "resultTodOne": "🔥 Твой ход, {label}!",
+    "resultTodTwo": "🔥 Двойной вызов: {pair}!",
+    "resultPickupOne": "🛵 Спасибо за доставку, {label}!",
+    "resultPickupTwo": "🛵 Забирают еду: {pair}!"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appName": "Parmak Ruleti",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗",
+    "moreAppsAria": "TaiOne’ın diğer uygulamaları (yeni sekme)",
+    "share": "Paylaş",
+    "shareCopied": "Kopyalandı!",
+    "shareFailed": "Paylaşılamadı.",
+    "shareTitle": "Parmak Ruleti",
+    "shareText": "Parmak Ruleti — Kimin ödeyeceğini, içeceğini veya takımını seçmek için 2–5 parmak koy!",
+    "shareResultText": "{topic} {result} — Parmak Ruleti",
+    "soundOn": "Sesi kapat",
+    "soundOff": "Sesi aç",
+    "idleTitle": "2–5 oyuncu parmaklarını ekrana koysun",
+    "idleSub": "Kalp atışı sayımı boyunca basılı tutun! Bilgisayarda tıklayın veya 4 kişi demosunu deneyin.",
+    "heroDemo": "🎲 4 Oyuncu Simüle Et",
+    "dockDemo": "🎲 4K Demo",
+    "dockReplay": "🔄 Tekrar",
+    "modeOne": "1 Seç",
+    "modeTwo": "2 Seç",
+    "modeTeams": "2 Takım",
+    "modeGroupLabel": "Seçim modu",
+    "topicsGroupLabel": "Konu",
+    "hwBadge": "⚡ iPhone maks 5 parmak",
+    "hintIdle": "Eklemek için tıkla · Silmek için halkaya tıkla",
+    "hintNeedMore": "En az {n} parmak gerekli",
+    "hintCounting": "Kıpırdama! Seçiliyor…",
+    "hintLocked": "Seçildi! Parmakları kaldırın veya Tekrar basın",
+    "maxFive": "5 parmak sınırı (iPhone)",
+    "countdownLabel": "KİLİTLENİYOR",
+    "winnerTag": "👑 SEÇİLDİ!",
+    "teamA": "TAKIM A",
+    "teamB": "TAKIM B",
+    "resultOne": "👑 Seçilen: {label}!",
+    "resultTwo": "⚡ İkili: {pair}!",
+    "resultTeams": "⚔️ Takımlar: {a} vs {b}",
+    "topicBillChip": "💸 Hesap",
+    "topicBillHead": "Kim ödüyor?",
+    "topicDrinkChip": "🍻 İçecek",
+    "topicDrinkHead": "Kim içiyor?",
+    "topicTodChip": "🔥 Cesaret",
+    "topicTodHead": "Doğruluk mu Cesaret mi",
+    "topicPickupChip": "🛵 Sipariş",
+    "topicPickupHead": "Kim alacak?",
+    "helpPlay": "**Çoklu dokunma:** 2–5 parmağı birlikte koyun ve **geri sayım** (2sn / 3sn / 4.5sn) bitene kadar tutun. Parmağı kaldırmak sayacı sıfırlar.",
+    "helpDesktop": "**Masaüstü:** Tıklayın, sürükleyin veya **4K Demo** açın.",
+    "helpModes": "**Modlar:** **1 Seç**, **2 Seç**, **2 Takım**.",
+    "helpSound": "**Ses:** Web Audio ile çevrimdışı üretilir.",
+    "helpLimit": "**Sınır:** iPhone en fazla **5 parmak** destekler.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "helpOptions": "**Tur ayarları:** **Hız** düğmesiyle **Hızlı 2s / Normal 3s / Yavaş 4.5s** arasında geçin. **Sonuncuyu atla** (varsayılan kapalı) **Tekrar çevir** veya aynı **P1–P5** yerlerinde önceki seçileni atlar (2 takımda kapalıdır).",
+    "optionsGroupLabel": "Tur seçenekleri",
+    "paceLabel": "Geri sayım hızı",
+    "paceFast": "⚡ Hızlı 2s",
+    "paceNormal": "⏱ Normal 3s",
+    "paceSlow": "🥁 Yavaş 4.5s",
+    "excludePrev": "🚫 Sonuncuyu atla",
+    "excludePrevAria": "Önceki kazananı hariç tut",
+    "excludePrevDisabled": "2 takım modunda kullanılamaz",
+    "tagBill": "💸 TEŞEKKÜR!",
+    "tagDrink": "🍻 ŞEREFE!",
+    "tagTod": "🔥 SIRA SENDE",
+    "tagPickup": "🛵 SAĞ OL!",
+    "resultBillOne": "💸 Ismarladığın için sağ ol, {label}!",
+    "resultBillTwo": "💸 Ismarladığınız için sağ olun, {pair}!",
+    "resultDrinkOne": "🍻 Şerefe, {label}!",
+    "resultDrinkTwo": "🍻 Şerefe, {pair}!",
+    "resultTodOne": "🔥 Sıra sende, {label}!",
+    "resultTodTwo": "🔥 Çifte tur: {pair}!",
+    "resultPickupOne": "🛵 Siparişi aldığın için sağ ol, {label}!",
+    "resultPickupTwo": "🛵 Teslimat ekibi: {pair}!"
+  },
+  "ar": {
+    "name": "العربية",
+    "appName": "روليت الأصابع",
+    "moreApps": "استكشف تطبيقات TaiOne الأخرى ↗",
+    "moreAppsAria": "استكشف تطبيقات TaiOne الأخرى (علامة تبويب جديدة)",
+    "share": "مشاركة",
+    "shareCopied": "تم نسخ النص!",
+    "shareFailed": "تعذّرت المشاركة.",
+    "shareTitle": "روليت الأصابع",
+    "shareText": "روليت الأصابع — ضع 2 إلى 5 أصابع على الشاشة لتحديد من يدفع أو يشرب أو تقسيم الفرق!",
+    "shareResultText": "{topic} {result} — روليت الأصابع",
+    "soundOn": "كتم الصوت",
+    "soundOff": "تشغيل الصوت",
+    "idleTitle": "يضع 2–5 لاعبين أصابعهم على الشاشة",
+    "idleSub": "اثبت طوال العد التنازلي! على الكمبيوتر انقر أو جرّب عرض 4 لاعبين.",
+    "heroDemo": "🎲 محاكاة 4 لاعبين",
+    "dockDemo": "🎲 تجربة 4",
+    "dockReplay": "🔄 أعد السحب",
+    "modeOne": "اختر 1",
+    "modeTwo": "اختر 2",
+    "modeTeams": "فريقان",
+    "modeGroupLabel": "الوضع",
+    "topicsGroupLabel": "الموضوع",
+    "hwBadge": "⚡ حد iPhone 5 أصابع",
+    "hintIdle": "انقر لإضافة حلقة · انقر على الحلقة لحذفها",
+    "hintNeedMore": "تحتاج إلى {n} أصابع على الأقل",
+    "hintCounting": "لا ترفع إصبعك! جارٍ الاختيار…",
+    "hintLocked": "تم الاختيار! ارفع الأصابع أو أعد السحب",
+    "maxFive": "الحد الأقصى 5 أصابع (iPhone)",
+    "countdownLabel": "تثبيت الهدف",
+    "winnerTag": "👑 تم اختيارك!",
+    "teamA": "الفريق A",
+    "teamB": "الفريق B",
+    "resultOne": "👑 الفائز: {label}!",
+    "resultTwo": "⚡ الثنائي: {pair}!",
+    "resultTeams": "⚔️ الفرق: سماوي {a} ضد وردي {b}",
+    "topicBillChip": "💸 الحساب",
+    "topicBillHead": "من يدفع؟",
+    "topicDrinkChip": "🍻 مشروب",
+    "topicDrinkHead": "من يشرب؟",
+    "topicTodChip": "🔥 تحدّي",
+    "topicTodHead": "صراحة أو جرأة",
+    "topicPickupChip": "🛵 الطلب",
+    "topicPickupHead": "من يستلم الطلب؟",
+    "helpPlay": "**اللمس المتعدد:** ضع 2 إلى 5 أصابع معاً واثبت خلال **العد التنازلي** (2 ث / 3 ث / 4.5 ث). أي تغيير يعيد المؤقت.",
+    "helpDesktop": "**الكمبيوتر:** انقر للإضافة أو استخدم **تجربة 4**.",
+    "helpModes": "**الأوضاع:** **اختر 1**، **اختر 2**، **فريقان**.",
+    "helpSound": "**الصوت:** مُولّد محليًا عبر Web Audio دون اتصال.",
+    "helpLimit": "**الحد:** يدعم iPhone حتى **5 أصابع** في وقت واحد.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "helpOptions": "**خيارات الجولة:** اضغط زر **الإيقاع** للتبديل بين **سريع 2s / عادي 3s / بطيء 4.5s**. خيار **تخطي السابق** (مغلق افتراضياً) يستبعد الفائز السابق عند **إعادة السحب** أو نفس مواقع **P1–P5** (معطّل في وضع فريقين).",
+    "optionsGroupLabel": "خيارات الجولة",
+    "paceLabel": "إيقاع العد التنازلي",
+    "paceFast": "⚡ سريع 2s",
+    "paceNormal": "⏱ عادي 3s",
+    "paceSlow": "🥁 بطيء 4.5s",
+    "excludePrev": "🚫 تخطي السابق",
+    "excludePrevAria": "استبعاد الفائز السابق",
+    "excludePrevDisabled": "غير متاح في وضع فريقين",
+    "tagBill": "💸 شكراً!",
+    "tagDrink": "🍻 بصحتك!",
+    "tagTod": "🔥 دورك!",
+    "tagPickup": "🛵 يعطيك العافية",
+    "resultBillOne": "💸 شكراً على العزومة يا {label}!",
+    "resultBillTwo": "💸 شكراً على العزومة: {pair}!",
+    "resultDrinkOne": "🍻 بصحتك يا {label}!",
+    "resultDrinkTwo": "🍻 بصحتكم: {pair}!",
+    "resultTodOne": "🔥 دورك يا {label}!",
+    "resultTodTwo": "🔥 تحدٍ مزدوج: {pair}!",
+    "resultPickupOne": "🛵 شكراً لإحضار الطلب يا {label}!",
+    "resultPickupTwo": "🛵 فريق إحضار الطلب: {pair}!"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appName": "फ़िंगर रूलेट",
+    "moreApps": "TaiOne के और ऐप देखें ↗",
+    "moreAppsAria": "TaiOne के और ऐप देखें (नए टैब में खुलेगा)",
+    "share": "शेयर करें",
+    "shareCopied": "कॉपी हो गया!",
+    "shareFailed": "शेयर नहीं हो सका।",
+    "shareTitle": "फ़िंगर रूलेट",
+    "shareText": "फ़िंगर रूलेट — कौन देगा, कौन पिएगा या टीम बाँटने के लिए 2–5 उँगलियाँ स्क्रीन पर रखें!",
+    "shareResultText": "{topic} {result} — फ़िंगर रूलेट",
+    "soundOn": "आवाज़ बंद करें",
+    "soundOff": "आवाज़ चालू करें",
+    "idleTitle": "2–5 खिलाड़ी स्क्रीन पर उँगली रखें",
+    "idleSub": "धड़कन उल्टी गिनती तक दबाए रखें! डेस्कटॉप पर क्लिक करें या 4 खिलाड़ी डेमो चलाएँ।",
+    "heroDemo": "🎲 4 खिलाड़ी डेमो",
+    "dockDemo": "🎲 डेमो 4",
+    "dockReplay": "🔄 फिर चुनें",
+    "modeOne": "1 चुनें",
+    "modeTwo": "2 चुनें",
+    "modeTeams": "2 टीमें",
+    "modeGroupLabel": "मोड",
+    "topicsGroupLabel": "विषय",
+    "hwBadge": "⚡ iPhone अधिकतम 5 उँगलियाँ",
+    "hintIdle": "जोड़ने के लिए क्लिक करें · हटाने के लिए रिंग क्लिक करें",
+    "hintNeedMore": "कम से कम {n} उँगलियाँ चाहिए",
+    "hintCounting": "पकड़े रहें! चयन हो रहा है…",
+    "hintLocked": "तय हो गया! फिर से चुनने के लिए टैप करें",
+    "maxFive": "5 उँगलियों की सीमा (iPhone)",
+    "countdownLabel": "लॉक हो रहा है",
+    "winnerTag": "👑 चुना गया!",
+    "teamA": "टीम A",
+    "teamB": "टीम B",
+    "resultOne": "👑 चुना गया: {label}!",
+    "resultTwo": "⚡ जोड़ी: {pair}!",
+    "resultTeams": "⚔️ टीमें: सियान {a} बनाम पिंक {b}",
+    "topicBillChip": "💸 बिल",
+    "topicBillHead": "कौन देगा?",
+    "topicDrinkChip": "🍻 ड्रिंक",
+    "topicDrinkHead": "कौन पिएगा?",
+    "topicTodChip": "🔥 चुनौती",
+    "topicTodHead": "सच या साहस",
+    "topicPickupChip": "🛵 खाना",
+    "topicPickupHead": "कौन लाएगा?",
+    "helpPlay": "**मल्टी-टच:** 2–5 उँगलियाँ साथ रखें और **काउंटडाउन** (2s / 3s / 4.5s) पूरा होने तक दबाए रखें। उँगली बदलने पर टाइमर फिर से शुरू होगा।",
+    "helpDesktop": "**डेस्कटॉप:** क्लिक करें या **डेमो 4** दबाएँ।",
+    "helpModes": "**मोड:** **1 चुनें**, **2 चुनें**, **2 टीमें**।",
+    "helpSound": "**आवाज़:** Web Audio से ऑफ़लाइन बनाई जाती है।",
+    "helpLimit": "**सीमा:** iPhone अधिकतम **5 टच** सपोर्ट करता है।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "helpOptions": "**राउंड विकल्प:** **गति बटन** से **तेज़ 2s / सामान्य 3s / धीमा 4.5s** बदलें। **पिछला छोड़ें** (डिफ़ॉल्ट बंद) **फिर घुमाएँ** या समान **P1–P5** स्थान पर पिछले विजेता को छोड़ देता है (2 टीम मोड में बंद)।",
+    "optionsGroupLabel": "राउंड विकल्प",
+    "paceLabel": "काउंटडाउन गति",
+    "paceFast": "⚡ तेज़ 2s",
+    "paceNormal": "⏱ सामान्य 3s",
+    "paceSlow": "🥁 धीमा 4.5s",
+    "excludePrev": "🚫 पिछला छोड़ें",
+    "excludePrevAria": "पिछले विजेता को छोड़ें",
+    "excludePrevDisabled": "2 टीम मोड में उपलब्ध नहीं",
+    "tagBill": "💸 धन्यवाद!",
+    "tagDrink": "🍻 चियर्स!",
+    "tagTod": "🔥 आपकी बारी",
+    "tagPickup": "🛵 शाबाश!",
+    "resultBillOne": "💸 ट्रीट के लिए धन्यवाद, {label}!",
+    "resultBillTwo": "💸 ट्रीट के लिए धन्यवाद, {pair}!",
+    "resultDrinkOne": "🍻 चियर्स, {label}!",
+    "resultDrinkTwo": "🍻 चियर्स, {pair}!",
+    "resultTodOne": "🔥 आपकी बारी है, {label}!",
+    "resultTodTwo": "🔥 डबल चुनौती: {pair}!",
+    "resultPickupOne": "🛵 खाना लाने के लिए धन्यवाद, {label}!",
+    "resultPickupTwo": "🛵 डिलीवरी टीम: {pair}!"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appName": "ফিঙ্গার রুলেট",
+    "moreApps": "TaiOne-এর আরও অ্যাপ দেখুন ↗",
+    "moreAppsAria": "TaiOne-এর আরও অ্যাপ দেখুন (নতুন ট্যাবে খুলবে)",
+    "share": "শেয়ার",
+    "shareCopied": "কপি হয়েছে!",
+    "shareFailed": "শেয়ার করা যায়নি।",
+    "shareTitle": "ফিঙ্গার রুলেট",
+    "shareText": "ফিঙ্গার রুলেট — কে দেবে, কে পান করবে বা দল ভাগ করতে ২–৫টি আঙুল রাখুন!",
+    "shareResultText": "{topic} {result} — ফিঙ্গার রুলেট",
+    "soundOn": "শব্দ বন্ধ",
+    "soundOff": "শব্দ চালু",
+    "idleTitle": "২–৫ জন স্ক্রিনে আঙুল রাখুন",
+    "idleSub": "হৃদস্পন্দন কাউন্টডাউন শেষ হওয়া পর্যন্ত ধরে রাখুন! কম্পিউটারে ক্লিক করুন বা ৪ জনের ডেমো দেখুন।",
+    "heroDemo": "🎲 ৪ জনের ডেমো",
+    "dockDemo": "🎲 ডেমো ৪",
+    "dockReplay": "🔄 আবার",
+    "modeOne": "১ জন",
+    "modeTwo": "২ জন",
+    "modeTeams": "২ দল",
+    "modeGroupLabel": "মোড",
+    "topicsGroupLabel": "বিষয়",
+    "hwBadge": "⚡ iPhone সর্বোচ্চ ৫ আঙুল",
+    "hintIdle": "ক্লিক করে যোগ করুন · রিং-এ ক্লিক করে সরান",
+    "hintNeedMore": "কমপক্ষে {n}টি আঙুল প্রয়োজন",
+    "hintCounting": "ধরে থাকুন! বাছাই চলছে…",
+    "hintLocked": "নির্বাচিত! আবার বাছাই করতে ট্যাপ করুন",
+    "maxFive": "৫ আঙুলের সীমা (iPhone)",
+    "countdownLabel": "লক হচ্ছে",
+    "winnerTag": "👑 নির্বাচিত!",
+    "teamA": "দল A",
+    "teamB": "দল B",
+    "resultOne": "👑 নির্বাচিত: {label}!",
+    "resultTwo": "⚡ নির্বাচিত জুটি: {pair}!",
+    "resultTeams": "⚔️ দল: সায়ান {a} বনাম পিঙ্ক {b}",
+    "topicBillChip": "💸 বিল",
+    "topicBillHead": "কে দেবে?",
+    "topicDrinkChip": "🍻 পানীয়",
+    "topicDrinkHead": "কে পান করবে?",
+    "topicTodChip": "🔥 চ্যালেঞ্জ",
+    "topicTodHead": "সত্য না সাহস",
+    "topicPickupChip": "🛵 খাবার",
+    "topicPickupHead": "কে আনবে?",
+    "helpPlay": "**মাল্টি-টাচ:** একসাথে ২–৫টি আঙুল রাখুন এবং **কাউন্টডাউন** (2s / 3s / 4.5s) শেষ হওয়া পর্যন্ত ধরে রাখুন। আঙুল সরালে আবার শুরু হবে।",
+    "helpDesktop": "**ডেস্কটপ:** ক্লিক করুন বা **ডেমো ৪** চালান।",
+    "helpModes": "**মোড:** **১ জন**, **২ জন**, **২ দল**।",
+    "helpSound": "**শব্দ:** Web Audio দিয়ে অফলাইনে তৈরি হয়।",
+    "helpLimit": "**সীমা:** iPhone সর্বোচ্চ **৫টি টাচ** সমর্থন করে।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "helpOptions": "**রাউন্ড অপশন:** **গতি বোতাম** দিয়ে **দ্রুত 2s / স্বাভাবিক 3s / ধীর 4.5s** বদলান। **আগেরটা বাদ** (ডিফল্ট বন্ধ) **আবার ঘোরান** বা একই **P1–P5** অবস্থানে আগের বিজয়ীকে বাদ দেয় (২ দল মোডে বন্ধ)।",
+    "optionsGroupLabel": "রাউন্ড অপশন",
+    "paceLabel": "কাউন্টডাউন গতি",
+    "paceFast": "⚡ দ্রুত 2s",
+    "paceNormal": "⏱ স্বাভাবিক 3s",
+    "paceSlow": "🥁 ধীর 4.5s",
+    "excludePrev": "🚫 আগেরটা বাদ",
+    "excludePrevAria": "আগের বিজয়ীকে বাদ দিন",
+    "excludePrevDisabled": "২ দল মোডে প্রযোজ্য নয়",
+    "tagBill": "💸 ধন্যবাদ!",
+    "tagDrink": "🍻 চিয়ার্স!",
+    "tagTod": "🔥 তোমার পালা",
+    "tagPickup": "🛵 সাবাশ!",
+    "resultBillOne": "💸 খাওয়ানোর জন্য ধন্যবাদ, {label}!",
+    "resultBillTwo": "💸 খাওয়ানোর জন্য ধন্যবাদ, {pair}!",
+    "resultDrinkOne": "🍻 চিয়ার্স, {label}!",
+    "resultDrinkTwo": "🍻 চিয়ার্স, {pair}!",
+    "resultTodOne": "🔥 তোমার পালা, {label}!",
+    "resultTodTwo": "🔥 ডাবল চ্যালেঞ্জ: {pair}!",
+    "resultPickupOne": "🛵 খাবার আনার জন্য ধন্যবাদ, {label}!",
+    "resultPickupTwo": "🛵 ডেলিভারি টিম: {pair}!"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appName": "Rolet Jari",
+    "moreApps": "Lihat aplikasi TaiOne lainnya ↗",
+    "moreAppsAria": "Lihat aplikasi TaiOne lainnya (tab baru)",
+    "share": "Bagikan",
+    "shareCopied": "Teks disalin!",
+    "shareFailed": "Gagal membagikan.",
+    "shareTitle": "Rolet Jari",
+    "shareText": "Rolet Jari — Tempel 2–5 jari untuk menentukan siapa bayar, minum, atau bagi tim!",
+    "shareResultText": "{topic} {result} — Rolet Jari",
+    "soundOn": "Bisukan",
+    "soundOff": "Nyalakan suara",
+    "idleTitle": "2–5 pemain menempelkan jari di layar",
+    "idleSub": "Tahan sampai hitungan detak selesai! Di PC, klik atau coba demo 4 pemain.",
+    "heroDemo": "🎲 Simulasi 4 Pemain",
+    "dockDemo": "🎲 Demo 4P",
+    "dockReplay": "🔄 Putar Lagi",
+    "modeOne": "Pilih 1",
+    "modeTwo": "Pilih 2",
+    "modeTeams": "2 Tim",
+    "modeGroupLabel": "Mode",
+    "topicsGroupLabel": "Topik",
+    "hwBadge": "⚡ iPhone maks 5 jari",
+    "hintIdle": "Klik untuk tambah · Klik cincin untuk hapus",
+    "hintNeedMore": "Butuh minimal {n} jari",
+    "hintCounting": "Tahan! Mengunci pilihan…",
+    "hintLocked": "Terpilih! Angkat jari atau Putar Lagi",
+    "maxFive": "Batas 5 jari (iPhone)",
+    "countdownLabel": "MENGUNCI",
+    "winnerTag": "👑 TERPILIH!",
+    "teamA": "TIM A",
+    "teamB": "TIM B",
+    "resultOne": "👑 Terpilih: {label}!",
+    "resultTwo": "⚡ Pasangan: {pair}!",
+    "resultTeams": "⚔️ Tim: Sian {a} vs Pink {b}",
+    "topicBillChip": "💸 Bayar",
+    "topicBillHead": "Siapa bayar?",
+    "topicDrinkChip": "🍻 Minum",
+    "topicDrinkHead": "Siapa minum?",
+    "topicTodChip": "🔥 Tantangan",
+    "topicTodHead": "Jujur atau Tantang",
+    "topicPickupChip": "🛵 Pesanan",
+    "topicPickupHead": "Siapa ambil?",
+    "helpPlay": "**Multi-sentuh:** Tempel 2–5 jari bersamaan dan tahan selama **hitungan mundur** (2s / 3s / 4.5s). Menambah atau melepas jari mengulang waktu.",
+    "helpDesktop": "**Desktop:** Klik, seret, atau jalankan **Demo 4P**.",
+    "helpModes": "**Mode:** **Pilih 1**, **Pilih 2**, **2 Tim**.",
+    "helpSound": "**Suara:** Disintesis lokal dengan Web Audio.",
+    "helpLimit": "**Batas:** iPhone mendukung maksimal **5 jari**.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "helpOptions": "**Opsi ronde:** Ketuk tombol **tempo** untuk memilih **Cepat 2s / Normal 3s / Lambat 4.5s**. **Lewati terakhir** (default mati) melewati pemenang sebelumnya saat **Putar lagi** atau posisi **P1–P5** sama (mati di mode 2 tim).",
+    "optionsGroupLabel": "Opsi ronde",
+    "paceLabel": "Tempo hitungan",
+    "paceFast": "⚡ Cepat 2s",
+    "paceNormal": "⏱ Normal 3s",
+    "paceSlow": "🥁 Lambat 4.5s",
+    "excludePrev": "🚫 Lewati lalu",
+    "excludePrevAria": "Kecualikan pemenang sebelumnya",
+    "excludePrevDisabled": "Tidak aktif di mode 2 tim",
+    "tagBill": "💸 MAKASIH!",
+    "tagDrink": "🍻 BERSULANG!",
+    "tagTod": "🔥 GILIRANMU!",
+    "tagPickup": "🛵 MANTAP!",
+    "resultBillOne": "💸 Makasih traktirannya, {label}!",
+    "resultBillTwo": "💸 Makasih traktirannya, {pair}!",
+    "resultDrinkOne": "🍻 Bersulang, {label}!",
+    "resultDrinkTwo": "🍻 Bersulang, {pair}!",
+    "resultTodOne": "🔥 Giliranmu, {label}!",
+    "resultTodTwo": "🔥 Tantangan ganda: {pair}!",
+    "resultPickupOne": "🛵 Makasih ambil makanannya, {label}!",
+    "resultPickupTwo": "🛵 Tim ambil makanan: {pair}!"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appName": "Vòng quay ngón tay",
+    "moreApps": "Xem thêm ứng dụng của TaiOne ↗",
+    "moreAppsAria": "Xem thêm ứng dụng của TaiOne (thẻ mới)",
+    "share": "Chia sẻ",
+    "shareCopied": "Đã sao chép!",
+    "shareFailed": "Không thể chia sẻ.",
+    "shareTitle": "Vòng quay ngón tay",
+    "shareText": "Vòng Quay Ngón Tay — Đặt 2–5 ngón tay để chọn ai trả tiền, uống hay chia đội!",
+    "shareResultText": "{topic} {result} — Vòng quay ngón tay",
+    "soundOn": "Tắt âm",
+    "soundOff": "Bật âm",
+    "idleTitle": "2–5 người đặt ngón tay lên màn hình",
+    "idleSub": "Giữ qua đếm ngược nhịp tim! Trên máy tính hãy nhấp hoặc chạy thử 4 người.",
+    "heroDemo": "🎲 Mô phỏng 4 người",
+    "dockDemo": "🎲 Thử 4N",
+    "dockReplay": "🔄 Quay lại",
+    "modeOne": "Chọn 1",
+    "modeTwo": "Chọn 2",
+    "modeTeams": "2 đội",
+    "modeGroupLabel": "Chế độ",
+    "topicsGroupLabel": "Chủ đề",
+    "hwBadge": "⚡ iPhone tối đa 5 ngón",
+    "hintIdle": "Nhấp để thêm · Nhấp vòng tròn để xóa",
+    "hintNeedMore": "Cần ít nhất {n} ngón tay",
+    "hintCounting": "Giữ yên! Đang chọn…",
+    "hintLocked": "Đã chọn! Nhấc tay hoặc nhấn Quay lại",
+    "maxFive": "Giới hạn 5 ngón tay (iPhone)",
+    "countdownLabel": "ĐANG KHÓA",
+    "winnerTag": "👑 ĐÃ CHỌN!",
+    "teamA": "ĐỘI A",
+    "teamB": "ĐỘI B",
+    "resultOne": "👑 Người được chọn: {label}!",
+    "resultTwo": "⚡ Cặp đôi: {pair}!",
+    "resultTeams": "⚔️ Đội: Xanh {a} vs Hồng {b}",
+    "topicBillChip": "💸 Tính tiền",
+    "topicBillHead": "Ai trả tiền?",
+    "topicDrinkChip": "🍻 Uống",
+    "topicDrinkHead": "Ai uống?",
+    "topicTodChip": "🔥 Thử thách",
+    "topicTodHead": "Thật hay thách",
+    "topicPickupChip": "🛵 Lấy đồ",
+    "topicPickupHead": "Ai đi lấy?",
+    "helpPlay": "**Đa chạm:** Đặt 2–5 ngón tay cùng lúc và giữ hết **đếm ngược** (2s / 3s / 4.5s). Thêm hoặc nhấc ngón sẽ đếm lại.",
+    "helpDesktop": "**Máy tính:** Nhấp, kéo hoặc nhấn **Thử 4N**.",
+    "helpModes": "**Chế độ:** **Chọn 1**, **Chọn 2**, **2 đội**.",
+    "helpSound": "**Âm thanh:** Tổng hợp ngoại tuyến qua Web Audio.",
+    "helpLimit": "**Giới hạn:** iPhone hỗ trợ tối đa **5 ngón tay**.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "helpOptions": "**Tùy chọn lượt:** Chạm nút **tốc độ** để chuyển **Nhanh 2s / Chuẩn 3s / Chậm 4.5s**. **Bỏ qua lượt trước** (mặc định tắt) bỏ qua người trúng trước khi bấm **Quay lại** hoặc giữ vị trí **P1–P5** (tắt ở chế độ 2 đội).",
+    "optionsGroupLabel": "Tùy chọn lượt",
+    "paceLabel": "Tốc độ đếm ngược",
+    "paceFast": "⚡ Nhanh 2s",
+    "paceNormal": "⏱ Chuẩn 3s",
+    "paceSlow": "🥁 Chậm 4.5s",
+    "excludePrev": "🚫 Bỏ lượt trước",
+    "excludePrevAria": "Loại người trúng lượt trước",
+    "excludePrevDisabled": "Không dùng trong chế độ 2 đội",
+    "tagBill": "💸 CẢM ƠN!",
+    "tagDrink": "🍻 CẠN LY!",
+    "tagTod": "🔥 ĐẾN LƯỢT!",
+    "tagPickup": "🛵 CẢM ƠN!",
+    "resultBillOne": "💸 Cảm ơn {label} đã khao!",
+    "resultBillTwo": "💸 Cảm ơn {pair} đã khao!",
+    "resultDrinkOne": "🍻 Cạn ly nhé, {label}!",
+    "resultDrinkTwo": "🍻 Cạn ly nhé, {pair}!",
+    "resultTodOne": "🔥 Đến lượt {label} rồi!",
+    "resultTodTwo": "🔥 Thử thách đôi: {pair}!",
+    "resultPickupOne": "🛵 Cảm ơn {label} đi lấy đồ ăn!",
+    "resultPickupTwo": "🛵 Đội lấy đồ ăn: {pair}!"
+  },
+  "th": {
+    "name": "ไทย",
+    "appName": "รูเล็ตนิ้วมือ",
+    "moreApps": "ดูแอปอื่น ๆ ของ TaiOne ↗",
+    "moreAppsAria": "ดูแอปอื่น ๆ ของ TaiOne (เปิดแท็บใหม่)",
+    "share": "แชร์",
+    "shareCopied": "คัดลอกแล้ว!",
+    "shareFailed": "ไม่สามารถแชร์ได้",
+    "shareTitle": "รูเล็ตนิ้วมือ",
+    "shareText": "รูเล็ตนิ้วมือ — วาง 2–5 นิ้วพร้อมกันเพื่อสุ่มคนจ่าย คนดื่ม หรือแบ่งทีม!",
+    "shareResultText": "{topic} {result} — รูเล็ตนิ้วมือ",
+    "soundOn": "ปิดเสียง",
+    "soundOff": "เปิดเสียง",
+    "idleTitle": "ผู้เล่น 2–5 คนวางนิ้วบนหน้าจอ",
+    "idleSub": "กดค้างจนจบการนับถอยหลัง! บนคอมพิวเตอร์คลิกหรือกดทดลอง 4 คน",
+    "heroDemo": "🎲 จำลอง 4 คน",
+    "dockDemo": "🎲 ลอง 4 คน",
+    "dockReplay": "🔄 สุ่มอีกครั้ง",
+    "modeOne": "เลือก 1",
+    "modeTwo": "เลือก 2",
+    "modeTeams": "2 ทีม",
+    "modeGroupLabel": "โหมด",
+    "topicsGroupLabel": "หัวข้อ",
+    "hwBadge": "⚡ iPhone สูงสุด 5 นิ้ว",
+    "hintIdle": "คลิกเพื่อเพิ่ม · คลิกวงแหวนเพื่อลบ",
+    "hintNeedMore": "ต้องใช้อย่างน้อย {n} นิ้ว",
+    "hintCounting": "อย่าปล่อย! กำลังสุ่ม…",
+    "hintLocked": "เลือกแล้ว! ยกนิ้วหรือกดสุ่มอีกครั้ง",
+    "maxFive": "จำกัด 5 นิ้ว (iPhone)",
+    "countdownLabel": "กำลังล็อกเป้าหมาย",
+    "winnerTag": "👑 คุณถูกเลือก!",
+    "teamA": "ทีม A",
+    "teamB": "ทีม B",
+    "resultOne": "👑 ผู้ถูกเลือก: {label}!",
+    "resultTwo": "⚡ คู่ที่ถูกเลือก: {pair}!",
+    "resultTeams": "⚔️ ทีม: ฟ้า {a} vs ชมพู {b}",
+    "topicBillChip": "💸 จ่ายเงิน",
+    "topicBillHead": "ใครจ่าย?",
+    "topicDrinkChip": "🍻 ดื่ม",
+    "topicDrinkHead": "ใครดื่ม?",
+    "topicTodChip": "🔥 ท้าทาย",
+    "topicTodHead": "จริงหรือท้า",
+    "topicPickupChip": "🛵 รับอาหาร",
+    "topicPickupHead": "ใครไปรับ?",
+    "helpPlay": "**มัลติทัช:** วาง 2–5 นิ้วพร้อมกันแล้วกดค้างระหว่าง **นับถอยหลัง** (2วิ / 3วิ / 4.5วิ) หากเพิ่มหรือยกนิ้วจะเริ่มนับใหม่",
+    "helpDesktop": "**คอมพิวเตอร์:** คลิก ลาก หรือกด **ลอง 4 คน**",
+    "helpModes": "**โหมด:** **เลือก 1**, **เลือก 2**, **2 ทีม**",
+    "helpSound": "**เสียง:** สังเคราะห์ด้วย Web Audio แบบออฟไลน์",
+    "helpLimit": "**ข้อจำกัด:** iPhone รองรับสูงสุด **5 นิ้ว**",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "helpOptions": "**ตัวเลือกรอบ:** แตะปุ่ม **จังหวะ** เพื่อสลับ **เร็ว 2s / ปกติ 3s / ช้า 4.5s** ปุ่ม **ข้ามรอบก่อน** (ปิดเป็นค่าเริ่มต้น) จะข้ามผู้ที่ถูกเลือกครั้งก่อนเมื่อกด **สุ่มอีกครั้ง** หรือตำแหน่ง **P1–P5** เดิม (ปิดในโหมด 2 ทีม)",
+    "optionsGroupLabel": "ตัวเลือกรอบ",
+    "paceLabel": "จังหวะนับถอยหลัง",
+    "paceFast": "⚡ เร็ว 2s",
+    "paceNormal": "⏱ ปกติ 3s",
+    "paceSlow": "🥁 ช้า 4.5s",
+    "excludePrev": "🚫 ข้ามรอบก่อน",
+    "excludePrevAria": "ข้ามผู้ที่ถูกเลือกรอบก่อน",
+    "excludePrevDisabled": "ใช้ไม่ได้ในโหมด 2 ทีม",
+    "tagBill": "💸 ขอบคุณ!",
+    "tagDrink": "🍻 ชนแก้ว!",
+    "tagTod": "🔥 ตาคุณ!",
+    "tagPickup": "🛵 ขอบคุณ!",
+    "resultBillOne": "💸 ขอบคุณที่เลี้ยงนะ {label}!",
+    "resultBillTwo": "💸 ขอบคุณที่เลี้ยงนะ {pair}!",
+    "resultDrinkOne": "🍻 ชนแก้วเลย {label}!",
+    "resultDrinkTwo": "🍻 ชนแก้วกัน {pair}!",
+    "resultTodOne": "🔥 ตาคุณแล้ว {label}!",
+    "resultTodTwo": "🔥 ท้าคู่: {pair}!",
+    "resultPickupOne": "🛵 ขอบคุณที่ไปรับของนะ {label}!",
+    "resultPickupTwo": "🛵 ทีมรับของ: {pair}!"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const CANONICAL_URL = 'https://peterkuo.github.io/finger-roulette/';
+  const LANG_KEY = 'finger-roulette.language';
+  const PREFS_KEY = 'finger-roulette.prefs';
+  const MAX_FINGERS = 5;
+  const PACE_ORDER = ['fast', 'normal', 'slow'];
+  const PACE_MS = { fast: 2000, normal: 3000, slow: 4500 };
+  const TOPIC_IDS = ['bill', 'drink', 'tod', 'pickup'];
+  const VALID_MODES = ['one', 'two', 'teams'];
+
+  const NEON_PALETTE = [
+    { hex: '#FF2A85', rgb: '255, 42, 133' },
+    { hex: '#00F0FF', rgb: '0, 240, 255' },
+    { hex: '#FFE600', rgb: '255, 230, 0' },
+    { hex: '#B537F2', rgb: '181, 55, 242' },
+    { hex: '#FF6B00', rgb: '255, 107, 0' }
+  ];
+  const TEAM_COLORS = {
+    A: { hex: '#00F0FF', rgb: '0, 240, 255' },
+    B: { hex: '#FF2A85', rgb: '255, 42, 133' }
+  };
+
+  const TOPIC_META = {
+    bill: { chip: 'topicBillChip', head: 'topicBillHead', tag: 'tagBill', one: 'resultBillOne', two: 'resultBillTwo' },
+    drink: { chip: 'topicDrinkChip', head: 'topicDrinkHead', tag: 'tagDrink', one: 'resultDrinkOne', two: 'resultDrinkTwo' },
+    tod: { chip: 'topicTodChip', head: 'topicTodHead', tag: 'tagTod', one: 'resultTodOne', two: 'resultTodTwo' },
+    pickup: { chip: 'topicPickupChip', head: 'topicPickupHead', tag: 'tagPickup', one: 'resultPickupOne', two: 'resultPickupTwo' }
+  };
+
+  const reducedMotion = typeof matchMedia === 'function' &&
+    matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Cryptographically strong random integer in [0, max)
+  function randomInt(max) {
+    if (max <= 1) return 0;
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const limit = Math.floor(0x100000000 / max) * max;
+      const buf = new Uint32Array(1);
+      let val;
+      do {
+        crypto.getRandomValues(buf);
+        val = buf[0];
+      } while (val >= limit);
+      return val % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem('archive:finger-roulette:v002:' + PREFS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem('archive:finger-roulette:v002:' + PREFS_KEY, JSON.stringify({
+        topicId: state.topicId,
+        mode: state.mode,
+        soundEnabled: sound.enabled,
+        pace: state.pace,
+        excludePrev: state.excludePrev
+      }));
+    } catch {}
+  }
+
+  function shuffleInPlace(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  // Safely render simple **bold** segments without innerHTML.
+  function renderRichText(node, text) {
+    node.textContent = '';
+    const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        node.appendChild(strong);
+      } else if (part) {
+        node.appendChild(document.createTextNode(part));
+      }
+    }
+  }
+
+  // WebAudio synthesized sound effects (zero external assets, no silent keepalive).
+  class SoundEngine {
+    constructor(initialEnabled) {
+      this.ctx = null;
+      this.enabled = initialEnabled;
+    }
+    unlock() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+    playFingerJoin(index) {
+      if (!this.enabled) return;
+      this.unlock();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const freqs = [523.25, 587.33, 659.25, 783.99, 880.0];
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const base = freqs[index % freqs.length];
+      osc.frequency.setValueAtTime(base * 0.85, now);
+      osc.frequency.exponentialRampToValueAtTime(base, now + 0.09);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }
+    playHeartbeat(intensity = 0.5) {
+      if (!this.enabled) return;
+      this.unlock();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(135 + intensity * 45, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.13);
+      const peak = 0.24 + intensity * 0.16;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+
+      const tickOsc = this.ctx.createOscillator();
+      const tickGain = this.ctx.createGain();
+      tickOsc.type = 'triangle';
+      tickOsc.frequency.setValueAtTime(900 + intensity * 700, now);
+      tickGain.gain.setValueAtTime(0.05 + intensity * 0.035, now);
+      tickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      tickOsc.connect(tickGain);
+      tickGain.connect(this.ctx.destination);
+      tickOsc.start(now);
+      tickOsc.stop(now + 0.04);
+    }
+    playExplosion() {
+      if (!this.enabled) return;
+      this.unlock();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+
+      const boom = this.ctx.createOscillator();
+      const boomGain = this.ctx.createGain();
+      boom.type = 'sine';
+      boom.frequency.setValueAtTime(190, now);
+      boom.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+      boomGain.gain.setValueAtTime(0.42, now);
+      boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      boom.connect(boomGain);
+      boomGain.connect(this.ctx.destination);
+      boom.start(now);
+      boom.stop(now + 0.52);
+
+      const bufferSize = Math.floor(this.ctx.sampleRate * 0.35);
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1400, now);
+      filter.Q.value = 0.8;
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.2, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      noise.start(now);
+
+      const chord = [523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.03);
+        g.gain.setValueAtTime(0.001, now + i * 0.03);
+        g.gain.linearRampToValueAtTime(0.085, now + i * 0.03 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now + i * 0.03);
+        osc.stop(now + 0.68);
+      });
+    }
+  }
+
+  const savedPrefs = loadPrefs();
+  const sound = new SoundEngine(savedPrefs.soundEnabled !== false);
+
+  const canvas = el('arena');
+  const ctx = canvas.getContext('2d');
+  const dialog = document.querySelector('dialog');
+  const languageSelect = el('language');
+
+  const ui = {
+    appTitle: el('appTitle'),
+    version: el('version'),
+    soundBtn: el('soundBtn'),
+    shareBtn: el('shareBtn'),
+    helpBtn: el('help'),
+    closeBtn: el('close'),
+    moreApps: el('moreApps'),
+    topicChips: el('topicChips'),
+    topicHeadline: el('topicHeadline'),
+    resultBanner: el('resultBanner'),
+    centerStage: document.querySelector('.center-stage'),
+    idleCard: el('idleCard'),
+    heroDemoBtn: el('heroDemoBtn'),
+    countdownHud: el('countdownHud'),
+    countdownNum: el('countdownNum'),
+    modeSegment: el('modeSegment'),
+    modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
+    dockDemoBtn: el('dockDemoBtn'),
+    clearBtn: el('clearBtn'),
+    dockOptions: el('dockOptions'),
+    paceBtn: el('paceBtn'),
+    excludeBtn: el('excludeBtn'),
+    statusHint: el('statusHint'),
+    shareToast: el('shareToast')
+  };
+
+  let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { langChoice ||= matchLanguage(localStorage.getItem('archive:finger-roulette:v002:' + LANG_KEY)); } catch {}
+
+  const state = {
+    lang: 'en',
+    topicId: TOPIC_IDS.includes(savedPrefs.topicId) ? savedPrefs.topicId : 'bill',
+    mode: VALID_MODES.includes(savedPrefs.mode) ? savedPrefs.mode : 'one',
+    pace: PACE_ORDER.includes(savedPrefs.pace) ? savedPrefs.pace : 'normal',
+    excludePrev: savedPrefs.excludePrev === true,
+    lastWinnerIds: new Set(),
+    lastWinnerLabels: new Set(),
+    excludedIds: new Set(),
+    phase: 'IDLE', // 'IDLE' | 'WAITING' | 'COUNTDOWN' | 'LOCKED'
+    fingers: new Map(),
+    simCounter: 0,
+    countdownStart: 0,
+    nextBeatTime: 0,
+    pulseEnergy: 0,
+    flashAlpha: 0,
+    scanAngle: 0,
+    lastResult: null, // { type: 'one'|'two'|'teams', labels?: string[], countA?: number, countB?: number }
+    particles: [],
+    shockwaves: [],
+    stars: [],
+    width: window.innerWidth,
+    height: window.innerHeight,
+    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    draggingSimId: null,
+    dragMoved: false,
+    dragStartX: 0,
+    dragStartY: 0
+  };
+
+  // Used by site.js so manual installed updates never reload mid-countdown.
+  window.isIdleForUpdate = () => state.phase === 'IDLE' || state.phase === 'LOCKED';
+
+  ui.version.textContent = RELEASE + ' · Beta';
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    languageSelect.add(new Option(text.name, code));
+  }
+
+  function currentDict() {
+    return messages[state.lang] || messages.en;
+  }
+
+  function minRequiredFingers() {
+    return state.mode === 'two' ? 3 : 2;
+  }
+
+  function countdownDuration() {
+    return PACE_MS[state.pace] || 3000;
+  }
+
+  function recomputeExcludedIds() {
+    state.excludedIds = new Set();
+    if (!state.excludePrev || state.mode === 'teams') return;
+    if (!state.lastWinnerIds.size && !state.lastWinnerLabels.size) return;
+    const list = Array.from(state.fingers.values());
+    if (list.length < 2) return;
+    const idMatches = list.filter(f => state.lastWinnerIds.has(f.id));
+    const matched = idMatches.length > 0
+      ? idMatches
+      : list.filter(f => state.lastWinnerLabels.has(f.label));
+    if (matched.length >= list.length) return;
+    for (const f of matched) state.excludedIds.add(f.id);
+  }
+
+  function formatResultText(res, t) {
+    if (!res) return '';
+    const meta = TOPIC_META[state.topicId] || TOPIC_META.bill;
+    if (res.type === 'one') {
+      const tpl = t[meta.one] || t.resultOne;
+      return tpl.replace('{label}', res.labels[0]);
+    }
+    if (res.type === 'two') {
+      const tpl = t[meta.two] || t.resultTwo;
+      return tpl.replace('{pair}', res.labels.join(' & '));
+    }
+    return t.resultTeams.replace('{a}', String(res.countA)).replace('{b}', String(res.countB));
+  }
+
+  function renderTopics() {
+    const t = currentDict();
+    ui.topicChips.replaceChildren();
+    for (const id of TOPIC_IDS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'topic-chip' + (id === state.topicId ? ' active' : '');
+      btn.setAttribute('aria-pressed', String(id === state.topicId));
+      btn.dataset.topic = id;
+      btn.textContent = t[TOPIC_META[id].chip];
+      btn.addEventListener('click', () => {
+        state.topicId = id;
+        savePrefs();
+        renderTopics();
+        if (state.phase === 'LOCKED') updateUI();
+        if (!reducedMotion) {
+          ui.topicHeadline.classList.remove('pulse');
+          void ui.topicHeadline.offsetWidth;
+          ui.topicHeadline.classList.add('pulse');
+          setTimeout(() => ui.topicHeadline.classList.remove('pulse'), 200);
+        }
+      });
+      ui.topicChips.appendChild(btn);
+    }
+    ui.topicHeadline.textContent = t[TOPIC_META[state.topicId].head];
+  }
+
+  function syncModeButtons() {
+    for (const btn of ui.modeBtns) {
+      const active = btn.dataset.mode === state.mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  function syncSoundButton() {
+    const t = currentDict();
+    ui.soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
+    ui.soundBtn.setAttribute('aria-pressed', String(sound.enabled));
+    ui.soundBtn.setAttribute('aria-label', sound.enabled ? t.soundOn : t.soundOff);
+    ui.soundBtn.title = sound.enabled ? t.soundOn : t.soundOff;
+  }
+
+  function syncOptionButtons() {
+    const t = currentDict();
+    const paceText = state.pace === 'fast'
+      ? t.paceFast
+      : state.pace === 'slow'
+        ? t.paceSlow
+        : t.paceNormal;
+    ui.paceBtn.textContent = paceText;
+    ui.paceBtn.setAttribute('aria-label', `${t.paceLabel}: ${paceText}`);
+    ui.paceBtn.title = t.paceLabel;
+
+    const inTeams = state.mode === 'teams';
+    ui.excludeBtn.textContent = t.excludePrev;
+    ui.excludeBtn.setAttribute('aria-pressed', String(state.excludePrev));
+    ui.excludeBtn.disabled = inTeams;
+    const exLabel = inTeams ? t.excludePrevDisabled : t.excludePrevAria;
+    ui.excludeBtn.setAttribute('aria-label', exLabel);
+    ui.excludeBtn.title = exLabel;
+  }
+
+  function updateUI() {
+    const t = currentDict();
+    syncModeButtons();
+    syncSoundButton();
+    syncOptionButtons();
+
+    ui.dockDemoBtn.textContent = state.phase === 'LOCKED' ? t.dockReplay : t.dockDemo;
+
+    if (state.phase === 'IDLE') {
+      ui.idleCard.classList.remove('hidden');
+      ui.countdownHud.classList.remove('visible');
+      ui.resultBanner.classList.remove('show');
+      ui.statusHint.textContent = t.hintIdle;
+    } else if (state.phase === 'WAITING') {
+      ui.idleCard.classList.add('hidden');
+      ui.countdownHud.classList.remove('visible');
+      ui.resultBanner.classList.remove('show');
+      ui.statusHint.textContent = t.hintNeedMore.replace('{n}', String(minRequiredFingers()));
+    } else if (state.phase === 'COUNTDOWN') {
+      ui.idleCard.classList.add('hidden');
+      ui.countdownHud.classList.add('visible');
+      ui.resultBanner.classList.remove('show');
+      ui.statusHint.textContent = t.hintCounting;
+    } else if (state.phase === 'LOCKED') {
+      ui.idleCard.classList.add('hidden');
+      ui.countdownHud.classList.remove('visible');
+      ui.resultBanner.textContent = formatResultText(state.lastResult, t);
+      ui.resultBanner.classList.add('show');
+      ui.statusHint.textContent = t.hintLocked;
+    }
+  }
+
+  function translate() {
+    const code = langChoice || detectLanguage(navigator.languages, navigator.language);
+    state.lang = code;
+    const t = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appName;
+    languageSelect.options[0].textContent = t.auto;
+    languageSelect.value = langChoice || 'auto';
+
+    for (const id of ['language', 'help', 'close']) {
+      el(id).setAttribute('aria-label', t[id]);
+    }
+    ui.shareBtn.setAttribute('aria-label', t.share);
+    ui.shareBtn.title = t.share;
+    ui.modeSegment.setAttribute('aria-label', t.modeGroupLabel);
+    ui.dockOptions.setAttribute('aria-label', t.optionsGroupLabel);
+    ui.topicChips.setAttribute('aria-label', t.topicsGroupLabel);
+    ui.moreApps.setAttribute('aria-label', t.moreAppsAria);
+
+    for (const node of document.querySelectorAll('[data-text]')) {
+      node.textContent = t[node.dataset.text];
+    }
+    for (const node of document.querySelectorAll('[data-rich]')) {
+      renderRichText(node, t[node.dataset.rich]);
+    }
+    renderTopics();
+    updateUI();
+  }
+
+  languageSelect.addEventListener('change', () => {
+    langChoice = matchLanguage(languageSelect.value);
+    try {
+      if (langChoice) localStorage.setItem('archive:finger-roulette:v002:' + LANG_KEY, langChoice);
+      else localStorage.removeItem('archive:finger-roulette:v002:' + LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  });
+
+  window.addEventListener('languagechange', () => {
+    if (!langChoice) translate();
+  });
+
+  ui.helpBtn.addEventListener('click', () => {
+    if (!dialog.open) dialog.showModal();
+  });
+
+  ui.closeBtn.addEventListener('click', () => {
+    dialog.close();
+  });
+
+  // Share button (R053: social/party interactive app -> top HUD).
+  let toastTimer = null;
+  function showToast(msg) {
+    ui.shareToast.textContent = msg;
+    ui.shareToast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      ui.shareToast.hidden = true;
+    }, 2200);
+  }
+
+  async function shareApp() {
+    const t = currentDict();
+    const shareUrl = location.protocol === 'file:' ? CANONICAL_URL : CANONICAL_URL + (state.lang !== 'en' ? '?lang=' + encodeURIComponent(state.lang) : '');
+    const text = state.phase === 'LOCKED' && state.lastResult
+      ? t.shareResultText
+          .replace('{topic}', t[TOPIC_META[state.topicId].head])
+          .replace('{result}', formatResultText(state.lastResult, t))
+      : t.shareText;
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: t.shareTitle, text, url: shareUrl });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    const payload = `${text}\n${shareUrl}`;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(payload);
+        showToast(t.shareCopied);
+        return;
+      }
+    } catch {}
+
+    try {
+      const area = document.createElement('textarea');
+      area.value = payload;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  }
+
+  ui.shareBtn.addEventListener('click', shareApp);
+
+  // Canvas Setup & Ambient Stars
+  function resizeCanvas() {
+    state.width = window.innerWidth;
+    state.height = window.innerHeight;
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(state.width * state.dpr);
+    canvas.height = Math.floor(state.height * state.dpr);
+    canvas.style.width = state.width + 'px';
+    canvas.style.height = state.height + 'px';
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    initStars();
+  }
+
+  function initStars() {
+    const count = Math.min(60, Math.floor((state.width * state.height) / 18000));
+    state.stars = [];
+    for (let i = 0; i < count; i++) {
+      state.stars.push({
+        x: Math.random() * state.width,
+        y: Math.random() * state.height,
+        r: Math.random() * 1.4 + 0.4,
+        a: Math.random() * 0.45 + 0.12,
+        speed: Math.random() * 0.24 + 0.08
+      });
+    }
+  }
+
+  // Finger Lifecycle
+  function nextAvailableColorIndex() {
+    const used = new Set();
+    for (const f of state.fingers.values()) used.add(f.colorIdx);
+    for (let i = 0; i < NEON_PALETTE.length; i++) {
+      if (!used.has(i)) return i;
+    }
+    return state.fingers.size % NEON_PALETTE.length;
+  }
+
+  function nextPlayerNumber() {
+    const used = new Set();
+    for (const f of state.fingers.values()) used.add(f.num);
+    for (let i = 1; i <= MAX_FINGERS; i++) {
+      if (!used.has(i)) return i;
+    }
+    return state.fingers.size + 1;
+  }
+
+  let tempHintTimer = null;
+  function showTempHint(msg) {
+    ui.statusHint.textContent = msg;
+    ui.statusHint.style.color = '#FFE600';
+    clearTimeout(tempHintTimer);
+    tempHintTimer = setTimeout(() => {
+      ui.statusHint.style.color = '';
+      updateUI();
+    }, 1800);
+  }
+
+  function addFinger(id, x, y, isSimulated) {
+    if (state.fingers.size >= MAX_FINGERS) {
+      showTempHint(currentDict().maxFive);
+      return false;
+    }
+    const colorIdx = nextAvailableColorIndex();
+    const num = nextPlayerNumber();
+    state.fingers.set(id, {
+      id,
+      x,
+      y,
+      isSimulated,
+      colorIdx,
+      color: NEON_PALETTE[colorIdx],
+      num,
+      label: `P${num}`,
+      rot: Math.random() * Math.PI * 2,
+      scale: 0.2,
+      alpha: 1,
+      status: 'active',
+      team: null
+    });
+    sound.playFingerJoin(colorIdx);
+    spawnMiniRipple(x, y, NEON_PALETTE[colorIdx].rgb);
+    recalculatePhase(true);
+    return true;
+  }
+
+  function removeFinger(id) {
+    if (!state.fingers.has(id)) return;
+    state.fingers.delete(id);
+    if (state.phase === 'LOCKED') {
+      if (state.fingers.size === 0) resetArena();
+      return;
+    }
+    recalculatePhase(true);
+  }
+
+  function clearSimulatedFingers() {
+    for (const [id, f] of state.fingers.entries()) {
+      if (f.isSimulated) state.fingers.delete(id);
+    }
+  }
+
+  function resetArena() {
+    state.fingers.clear();
+    state.phase = 'IDLE';
+    state.countdownStart = 0;
+    state.pulseEnergy = 0;
+    state.lastResult = null;
+    updateUI();
+  }
+
+  function recalculatePhase(resetTimer) {
+    const count = state.fingers.size;
+    const need = minRequiredFingers();
+
+    if (count === 0) {
+      state.phase = 'IDLE';
+      state.lastResult = null;
+    } else if (count < need) {
+      state.phase = 'WAITING';
+      state.lastResult = null;
+      for (const f of state.fingers.values()) {
+        f.status = 'active';
+        f.team = null;
+        f.color = NEON_PALETTE[f.colorIdx];
+      }
+    } else {
+      for (const f of state.fingers.values()) {
+        f.status = 'active';
+        f.team = null;
+        f.color = NEON_PALETTE[f.colorIdx];
+      }
+      state.lastResult = null;
+      state.phase = 'COUNTDOWN';
+      if (resetTimer) {
+        const now = performance.now();
+        state.countdownStart = now;
+        state.nextBeatTime = now;
+        ui.countdownNum.textContent = (countdownDuration() / 1000).toFixed(1);
+      }
+    }
+    recomputeExcludedIds();
+    updateUI();
+  }
+
+  function lockDestiny() {
+    const list = Array.from(state.fingers.values());
+    if (list.length < minRequiredFingers()) {
+      recalculatePhase(false);
+      return;
+    }
+
+    recomputeExcludedIds();
+    const eligible = [];
+    const excluded = [];
+    for (const f of list) {
+      if (state.excludedIds.has(f.id)) excluded.push(f);
+      else eligible.push(f);
+    }
+    shuffleInPlace(eligible);
+    shuffleInPlace(excluded);
+    const shuffled = eligible.concat(excluded);
+
+    state.phase = 'LOCKED';
+    state.flashAlpha = reducedMotion ? 0.18 : 0.68;
+    state.pulseEnergy = 1.0;
+    sound.playExplosion();
+    if (typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate([60, 40, 140]); } catch (_) {}
+    }
+
+    if (state.mode === 'one') {
+      const winner = shuffled[0];
+      shuffled.forEach((f, idx) => {
+        f.status = idx === 0 ? 'winner' : 'loser';
+      });
+      spawnExplosion(winner.x, winner.y, winner.color.rgb, 84);
+      spawnShockwave(winner.x, winner.y, winner.color.rgb, 240);
+      state.lastWinnerIds = new Set([winner.id]);
+      state.lastWinnerLabels = new Set([winner.label]);
+      state.lastResult = { type: 'one', labels: [winner.label] };
+    } else if (state.mode === 'two') {
+      const w1 = shuffled[0];
+      const w2 = shuffled[1];
+      shuffled.forEach((f, idx) => {
+        f.status = idx < 2 ? 'winner' : 'loser';
+      });
+      spawnExplosion(w1.x, w1.y, w1.color.rgb, 64);
+      spawnShockwave(w1.x, w1.y, w1.color.rgb, 210);
+      spawnExplosion(w2.x, w2.y, w2.color.rgb, 64);
+      spawnShockwave(w2.x, w2.y, w2.color.rgb, 210);
+      state.lastWinnerIds = new Set([w1.id, w2.id]);
+      state.lastWinnerLabels = new Set([w1.label, w2.label]);
+      state.lastResult = { type: 'two', labels: [w1.label, w2.label] };
+    } else {
+      const half = Math.ceil(shuffled.length / 2);
+      let countA = 0;
+      let countB = 0;
+      shuffled.forEach((f, idx) => {
+        if (idx < half) {
+          f.status = 'teamA';
+          f.team = 'A';
+          f.color = TEAM_COLORS.A;
+          countA++;
+          spawnExplosion(f.x, f.y, TEAM_COLORS.A.rgb, 34);
+          spawnShockwave(f.x, f.y, TEAM_COLORS.A.rgb, 145);
+        } else {
+          f.status = 'teamB';
+          f.team = 'B';
+          f.color = TEAM_COLORS.B;
+          countB++;
+          spawnExplosion(f.x, f.y, TEAM_COLORS.B.rgb, 34);
+          spawnShockwave(f.x, f.y, TEAM_COLORS.B.rgb, 145);
+        }
+      });
+      state.lastResult = { type: 'teams', countA, countB };
+    }
+
+    updateUI();
+  }
+
+  // Place 4 simulated rings cleanly inside the visible center arena.
+  function runFourPlayerDemo() {
+    sound.unlock();
+    state.fingers.clear();
+    state.lastResult = null;
+
+    const rect = ui.centerStage.getBoundingClientRect();
+    const safeTop = rect.height > 120 ? rect.top + 68 : state.height * 0.34;
+    const safeBottom = rect.height > 120 ? rect.bottom - 52 : state.height * 0.72;
+    const cx = state.width / 2;
+    const cy = (safeTop + safeBottom) / 2;
+    const halfW = Math.max(70, state.width * 0.34);
+    const halfH = Math.max(54, (safeBottom - safeTop) * 0.42);
+    const rx = Math.min(halfW, 185);
+    const ry = Math.min(halfH, 128);
+
+    const baseAngle = Math.PI * 0.25 + (Math.random() - 0.5) * 0.3;
+    for (let i = 0; i < 4; i++) {
+      const angle = baseAngle + (i * Math.PI) / 2 + (Math.random() - 0.5) * 0.16;
+      const px = cx + Math.cos(angle) * rx;
+      const py = cy + Math.sin(angle) * ry;
+      addFinger('sim_' + (++state.simCounter), px, py, true);
+    }
+  }
+
+  // Particles & Shockwaves
+  function spawnMiniRipple(x, y, rgb) {
+    state.shockwaves.push({ x, y, rgb, r: 20, maxR: 92, alpha: 0.75, lineWidth: 2.5 });
+  }
+
+  function spawnShockwave(x, y, rgb, maxR) {
+    state.shockwaves.push({ x, y, rgb, r: 28, maxR, alpha: 0.92, lineWidth: 4 });
+  }
+
+  function spawnExplosion(x, y, rgb, count) {
+    const actualCount = reducedMotion ? Math.min(18, count) : count;
+    for (let i = 0; i < actualCount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 8 + 2.2;
+      state.particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: Math.random() * 3.2 + 1.4,
+        rgb,
+        alpha: 1,
+        decay: Math.random() * 0.018 + 0.012
+      });
+    }
+  }
+
+  // Multi-Touch Handlers
+  canvas.addEventListener('touchstart', (e) => {
+    if (dialog.open) return;
+    e.preventDefault();
+    sound.unlock();
+
+    let hadSim = false;
+    for (const f of state.fingers.values()) {
+      if (f.isSimulated) hadSim = true;
+    }
+    if (hadSim) {
+      clearSimulatedFingers();
+      state.phase = 'IDLE';
+      state.lastResult = null;
+    }
+
+    if (state.phase === 'LOCKED') {
+      state.fingers.clear();
+      state.phase = 'IDLE';
+      state.lastResult = null;
+    }
+
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      addFinger('t_' + touch.identifier, touch.clientX, touch.clientY, false);
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (dialog.open) return;
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      const f = state.fingers.get('t_' + touch.identifier);
+      if (f) {
+        f.x = touch.clientX;
+        f.y = touch.clientY;
+      }
+    }
+  }, { passive: false });
+
+  function handleTouchEnd(e) {
+    if (dialog.open) return;
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      removeFinger('t_' + touch.identifier);
+    }
+  }
+  canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+  canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+
+  // Desktop Mouse Simulation
+  function findSimFingerAt(x, y) {
+    for (const f of state.fingers.values()) {
+      if (!f.isSimulated) continue;
+      if (Math.hypot(f.x - x, f.y - y) <= 50) return f;
+    }
+    return null;
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (dialog.open || e.button !== 0) return;
+    sound.unlock();
+
+    if (state.phase === 'LOCKED') {
+      resetArena();
+      addFinger('sim_' + (++state.simCounter), e.clientX, e.clientY, true);
+      return;
+    }
+
+    const hit = findSimFingerAt(e.clientX, e.clientY);
+    if (hit) {
+      state.draggingSimId = hit.id;
+      state.dragMoved = false;
+      state.dragStartX = e.clientX;
+      state.dragStartY = e.clientY;
+    } else {
+      addFinger('sim_' + (++state.simCounter), e.clientX, e.clientY, true);
+    }
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!state.draggingSimId) return;
+    const f = state.fingers.get(state.draggingSimId);
+    if (f) {
+      if (Math.hypot(e.clientX - state.dragStartX, e.clientY - state.dragStartY) > 5) {
+        state.dragMoved = true;
+      }
+      f.x = e.clientX;
+      f.y = e.clientY;
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (state.draggingSimId) {
+      if (!state.dragMoved) removeFinger(state.draggingSimId);
+      state.draggingSimId = null;
+      state.dragMoved = false;
+    }
+  });
+
+  // Buttons & Keyboard Shortcuts
+  ui.soundBtn.addEventListener('click', () => {
+    sound.enabled = !sound.enabled;
+    savePrefs();
+    syncSoundButton();
+    if (sound.enabled) sound.playFingerJoin(1);
+  });
+
+  for (const btn of ui.modeBtns) {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      savePrefs();
+      if (state.fingers.size > 0) recalculatePhase(true);
+      else updateUI();
+    });
+  }
+
+  ui.heroDemoBtn.addEventListener('click', runFourPlayerDemo);
+  ui.dockDemoBtn.addEventListener('click', () => {
+    if (state.phase === 'LOCKED' && state.fingers.size >= minRequiredFingers()) {
+      recalculatePhase(true);
+    } else {
+      runFourPlayerDemo();
+    }
+  });
+  ui.clearBtn.addEventListener('click', resetArena);
+
+  ui.paceBtn.addEventListener('click', () => {
+    const idx = PACE_ORDER.indexOf(state.pace);
+    state.pace = PACE_ORDER[(idx + 1) % PACE_ORDER.length];
+    savePrefs();
+    if (state.phase === 'COUNTDOWN') {
+      const now = performance.now();
+      state.countdownStart = now;
+      state.nextBeatTime = now;
+      ui.countdownNum.textContent = (countdownDuration() / 1000).toFixed(1);
+    }
+    updateUI();
+  });
+
+  ui.excludeBtn.addEventListener('click', () => {
+    if (state.mode === 'teams') return;
+    state.excludePrev = !state.excludePrev;
+    if (!state.excludePrev) {
+      state.lastWinnerIds.clear();
+      state.lastWinnerLabels.clear();
+    }
+    savePrefs();
+    recomputeExcludedIds();
+    updateUI();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    if (e.key === 'Escape') {
+      resetArena();
+    } else if (e.code === 'Space' && tag !== 'BUTTON') {
+      e.preventDefault();
+      if (state.phase === 'LOCKED' && state.fingers.size >= minRequiredFingers()) {
+        recalculatePhase(true);
+      } else {
+        runFourPlayerDemo();
+      }
+    } else if (e.key === 'm' || e.key === 'M') {
+      sound.enabled = !sound.enabled;
+      savePrefs();
+      syncSoundButton();
+    } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+      state.mode = VALID_MODES[Number(e.key) - 1];
+      savePrefs();
+      if (state.fingers.size > 0) recalculatePhase(true);
+      else updateUI();
+    }
+  });
+
+  // 60fps Canvas Render Loop
+  function drawBackground() {
+    ctx.fillStyle = '#05050A';
+    ctx.fillRect(0, 0, state.width, state.height);
+
+    const cx = state.width / 2;
+    const cy = state.height / 2;
+    const baseR = Math.max(state.width, state.height) * 0.55;
+    const pulseBoost = state.pulseEnergy * 0.14;
+    const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, baseR);
+    grad.addColorStop(0, `rgba(181, 55, 242, ${0.11 + pulseBoost})`);
+    grad.addColorStop(0.45, `rgba(0, 240, 255, ${0.04 + pulseBoost * 0.4})`);
+    grad.addColorStop(1, 'rgba(5, 5, 10, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, state.width, state.height);
+
+    for (const s of state.stars) {
+      if (!reducedMotion) {
+        s.y -= s.speed;
+        if (s.y < -4) {
+          s.y = state.height + 4;
+          s.x = Math.random() * state.width;
+        }
+      }
+      ctx.fillStyle = `rgba(210, 235, 255, ${s.a})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (state.phase === 'COUNTDOWN' && !reducedMotion) {
+      state.scanAngle += 0.045 + state.pulseEnergy * 0.05;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(state.scanAngle);
+      const sweepGrad = ctx.createLinearGradient(0, 0, baseR * 0.7, 0);
+      sweepGrad.addColorStop(0, 'rgba(0, 240, 255, 0.16)');
+      sweepGrad.addColorStop(1, 'rgba(0, 240, 255, 0)');
+      ctx.strokeStyle = sweepGrad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(baseR * 0.7, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawConnections() {
+    const list = Array.from(state.fingers.values());
+    if (list.length < 2) return;
+
+    if (state.phase === 'COUNTDOWN') {
+      ctx.save();
+      ctx.lineWidth = 1.2 + state.pulseEnergy * 1.4;
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i];
+          const b = list[j];
+          const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+          grad.addColorStop(0, `rgba(${a.color.rgb}, ${0.22 + state.pulseEnergy * 0.35})`);
+          grad.addColorStop(1, `rgba(${b.color.rgb}, ${0.22 + state.pulseEnergy * 0.35})`);
+          ctx.strokeStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    } else if (state.phase === 'LOCKED' && state.mode === 'teams') {
+      ['A', 'B'].forEach((team) => {
+        const members = list.filter((f) => f.team === team);
+        if (members.length < 2) return;
+        const rgb = TEAM_COLORS[team].rgb;
+        ctx.save();
+        ctx.strokeStyle = `rgba(${rgb}, 0.58)`;
+        ctx.shadowColor = `rgba(${rgb}, 0.85)`;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < members.length; i++) {
+          for (let j = i + 1; j < members.length; j++) {
+            ctx.beginPath();
+            ctx.moveTo(members[i].x, members[i].y);
+            ctx.lineTo(members[j].x, members[j].y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      });
+    }
+  }
+
+  function drawRoundedPill(x, y, w, h, radius) {
+    if (typeof ctx.roundRect === 'function') {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      return;
+    }
+    const r = Math.min(radius, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawFingerRing(f, now, progress) {
+    const isExcluded = (state.phase === 'WAITING' || state.phase === 'COUNTDOWN') && state.excludedIds.has(f.id);
+    f.scale += (1 - f.scale) * 0.22;
+    const targetAlpha = f.status === 'loser' ? 0.16 : isExcluded ? 0.56 : 1;
+    f.alpha += (targetAlpha - f.alpha) * 0.14;
+
+    if (!reducedMotion) {
+      const spinSpeed = state.phase === 'COUNTDOWN' ? (0.045 + progress * 0.14) : (f.status === 'winner' ? 0.08 : 0.025);
+      f.rot += spinSpeed;
+    }
+
+    const isWinner = f.status === 'winner';
+    const isTeam = f.status === 'teamA' || f.status === 'teamB';
+    const baseRadius = isWinner ? 60 : 46;
+    const pulseRadius = state.phase === 'COUNTDOWN'
+      ? state.pulseEnergy * 8.5
+      : (isWinner && !reducedMotion ? Math.sin(now * 0.01) * 4.5 : 0);
+    const r = (baseRadius + pulseRadius) * f.scale;
+
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.globalAlpha = f.alpha;
+
+    const bloom = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r * 1.6);
+    bloom.addColorStop(0, `rgba(${f.color.rgb}, ${isWinner ? 0.42 : 0.26})`);
+    bloom.addColorStop(0.6, `rgba(${f.color.rgb}, 0.08)`);
+    bloom.addColorStop(1, `rgba(${f.color.rgb}, 0)`);
+    ctx.fillStyle = bloom;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.rotate(f.rot);
+    ctx.strokeStyle = f.color.hex;
+    ctx.shadowColor = f.color.hex;
+    ctx.shadowBlur = isWinner ? 26 : 15;
+    ctx.lineWidth = isWinner ? 4.5 : 3.2;
+    for (let i = 0; i < 3; i++) {
+      const start = i * ((Math.PI * 2) / 3);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, start, start + Math.PI * 0.46);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.rotate(-f.rot * 1.4);
+    ctx.strokeStyle = `rgba(${f.color.rgb}, 0.78)`;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    ctx.fillStyle = `rgba(${f.color.rgb}, 0.24)`;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(0, 0, isWinner ? 7 : 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isWinner) {
+      ctx.strokeStyle = '#FFE600';
+      ctx.shadowColor = '#FFE600';
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 2.4;
+      const lockR = r + 13;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (lockR - 8), Math.sin(a) * (lockR - 8));
+        ctx.lineTo(Math.cos(a) * (lockR + 8), Math.sin(a) * (lockR + 8));
+        ctx.stroke();
+      }
+    }
+
+    ctx.shadowBlur = 0;
+    ctx.font = '800 13px -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const t = currentDict();
+    const meta = TOPIC_META[state.topicId] || TOPIC_META.bill;
+    const tagText = isWinner
+      ? (t[meta.tag] || t.winnerTag)
+      : isTeam
+        ? (f.team === 'A' ? t.teamA : t.teamB)
+        : isExcluded
+          ? `${f.label} ⏭`
+          : f.label;
+    const tagY = -(r + 22);
+    const pillW = ctx.measureText(tagText).width + 18;
+    const pillH = 24;
+
+    ctx.fillStyle = isWinner ? 'rgba(255, 230, 0, 0.94)' : 'rgba(10, 10, 20, 0.84)';
+    ctx.strokeStyle = isWinner ? '#FFFFFF' : f.color.hex;
+    ctx.lineWidth = 1.4;
+    drawRoundedPill(-pillW / 2, tagY - pillH / 2, pillW, pillH, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isWinner ? '#05050A' : '#FFFFFF';
+    ctx.fillText(tagText, 0, tagY + 0.5);
+
+    ctx.restore();
+  }
+
+  function updateAndDrawFX() {
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * 0.12 + 2.2;
+      sw.alpha *= 0.91;
+      if (sw.alpha < 0.02 || sw.r >= sw.maxR) {
+        state.shockwaves.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = `rgba(${sw.rgb}, ${sw.alpha})`;
+      ctx.lineWidth = sw.lineWidth;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+      p.alpha -= p.decay;
+      if (p.alpha <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.fillStyle = `rgba(${p.rgb}, ${p.alpha})`;
+      ctx.shadowColor = `rgba(${p.rgb}, ${p.alpha})`;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (state.flashAlpha > 0.01) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${state.flashAlpha})`;
+      ctx.fillRect(0, 0, state.width, state.height);
+      state.flashAlpha *= 0.85;
+    }
+  }
+
+  function loop(now) {
+    let progress = 0;
+
+    if (state.phase === 'COUNTDOWN') {
+      const duration = countdownDuration();
+      const elapsed = now - state.countdownStart;
+      const remaining = Math.max(0, duration - elapsed);
+      progress = Math.min(1, elapsed / duration);
+
+      ui.countdownNum.textContent = (remaining / 1000).toFixed(1);
+
+      if (now >= state.nextBeatTime) {
+        sound.playHeartbeat(progress);
+        state.pulseEnergy = 1.0;
+        if (typeof navigator.vibrate === 'function') {
+          try { navigator.vibrate(16); } catch (_) {}
+        }
+        const rawInterval = (430 - progress * 315) * (duration / 3000);
+        state.nextBeatTime = now + Math.min(520, Math.max(105, rawInterval));
+      }
+
+      if (remaining <= 0) {
+        lockDestiny();
+      }
+    }
+
+    state.pulseEnergy *= 0.88;
+
+    drawBackground();
+    drawConnections();
+
+    for (const f of state.fingers.values()) {
+      drawFingerRing(f, now, progress);
+    }
+
+    updateAndDrawFX();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  translate();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'finger-roulette-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

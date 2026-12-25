@@ -359,3 +359,22 @@ test('topic-aware winner copy, pace labels, and exclude-previous strings across 
     for (const key of [...tagKeys, ...optKeys]) assert.ok(t[key]?.trim(), `${lang} ${key}`);
   }
 });
+
+test('R2 spec baseline: design tokens, reduced-motion, OG meta, schemaVersion and escape hatch', () => {
+  const html = read('index.html');
+  const css = read('style.css');
+  const app = read('app.js');
+  for (const token of ['--bg:', '--surface:', '--ink:', '--accent:', '--line:', '--radius:', '--tap-min: 44px']) {
+    assert.ok(css.includes(token), 'Missing CSS token ' + token);
+  }
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\*,\s*\*::before,\s*\*::after/);
+  for (const meta of ['og:type', 'og:title', 'og:description', 'og:url', 'og:image']) {
+    assert.match(html, new RegExp(`property="${meta}"`), 'Missing meta ' + meta);
+  }
+  assert.match(html, /id="errorBanner"[^>]*hidden/);
+  assert.match(app, /PREFS_SCHEMA_VERSION\s*=\s*1/);
+  assert.match(app, /window\.addEventListener\('error'/);
+  assert.match(app, /window\.addEventListener\('unhandledrejection'/);
+  assert.match(app, /e\.key === '\?'/);
+  assert.equal(typeof read('tools/smoke.mjs'), 'string');
+});

@@ -5,11 +5,86 @@
   const CANONICAL_URL = 'https://peterkuo.github.io/finger-roulette/';
   const LANG_KEY = 'finger-roulette.language';
   const PREFS_KEY = 'finger-roulette.prefs';
+  const PREFS_SCHEMA_VERSION = 1;
   const MAX_FINGERS = 5;
   const PACE_ORDER = ['fast', 'normal', 'slow'];
   const PACE_MS = { fast: 2000, normal: 3000, slow: 4500 };
   const TOPIC_IDS = ['bill', 'drink', 'tod', 'pickup'];
   const VALID_MODES = ['one', 'two', 'teams'];
+
+  // Self-contained escape hatch strings (safe even if locales.js fails to load).
+  const ERROR_LABELS = {
+    en: { msg: 'Something went wrong. Reset settings or reload to recover.', reset: 'Reset settings', reload: 'Reload', done: 'Settings reset.' },
+    'zh-TW': { msg: '發生未預期的錯誤。可重設設定或重新載入畫面。', reset: '重設設定', reload: '重新載入', done: '已重設設定。' },
+    'zh-CN': { msg: '发生未预期的错误。可重置设置或重新加载页面。', reset: '重置设置', reload: '重新加载', done: '已重置设置。' },
+    ja: { msg: '予期しないエラーが発生しました。設定をリセットするか再読み込みしてください。', reset: '設定をリセット', reload: '再読み込み', done: '設定をリセットしました。' },
+    ko: { msg: '예기치 않은 오류가 발생했습니다. 설정을 초기화하거나 새로고침하세요.', reset: '설정 초기화', reload: '새로고침', done: '설정이 초기화되었습니다.' },
+    es: { msg: 'Algo salió mal. Restablece los ajustes o recarga la página.', reset: 'Restablecer', reload: 'Recargar', done: 'Ajustes restablecidos.' },
+    pt: { msg: 'Algo deu errado. Redefina as configurações ou recarregue.', reset: 'Redefinir', reload: 'Recarregar', done: 'Configurações redefinidas.' },
+    fr: { msg: 'Une erreur est survenue. Réinitialisez ou rechargez la page.', reset: 'Réinitialiser', reload: 'Recharger', done: 'Réglages réinitialisés.' },
+    de: { msg: 'Etwas ist schiefgelaufen. Einstellungen zurücksetzen oder neu laden.', reset: 'Zurücksetzen', reload: 'Neu laden', done: 'Zurückgesetzt.' },
+    it: { msg: 'Qualcosa è andato storto. Ripristina le impostazioni o ricarica.', reset: 'Ripristina', reload: 'Ricarica', done: 'Impostazioni ripristinate.' },
+    ru: { msg: 'Произошла ошибка. Сбросьте настройки или перезагрузите страницу.', reset: 'Сбросить', reload: 'Перезагрузить', done: 'Настройки сброшены.' },
+    tr: { msg: 'Bir hata oluştu. Ayarları sıfırlayın veya sayfayı yenileyin.', reset: 'Sıfırla', reload: 'Yenile', done: 'Ayarlar sıfırlandı.' },
+    ar: { msg: 'حدث خطأ غير متوقع. أعد ضبط الإعدادات أو أعد تحميل الصفحة.', reset: 'إعادة ضبط', reload: 'إعادة تحميل', done: 'تمت إعادة الضبط.' },
+    hi: { msg: 'कुछ गलत हो गया। सेटिंग्स रीसेट करें या पुनः लोड करें।', reset: 'रीसेट करें', reload: 'पुनः लोड', done: 'सेटिंग्स रीसेट हुईं।' },
+    bn: { msg: 'কিছু ভুল হয়েছে। সেটিংস রিসেট করুন বা পুনরায় লোড করুন।', reset: 'রিসেট করুন', reload: 'রিলোড', done: 'সেটিংস রিসেট হয়েছে।' },
+    id: { msg: 'Terjadi kesalahan. Atur ulang pengaturan atau muat ulang.', reset: 'Atur ulang', reload: 'Muat ulang', done: 'Pengaturan diatur ulang.' },
+    vi: { msg: 'Đã xảy ra lỗi. Hãy đặt lại cài đặt hoặc tải lại trang.', reset: 'Đặt lại', reload: 'Tải lại', done: 'Đã đặt lại cài đặt.' },
+    th: { msg: 'เกิดข้อผิดพลาด กรุณารีเซ็ตการตั้งค่าหรือโหลดใหม่', reset: 'รีเซ็ต', reload: 'โหลดใหม่', done: 'รีเซ็ตการตั้งค่าแล้ว' }
+  };
+
+  function errorCopy() {
+    const raw = (document.documentElement.lang || navigator.language || 'en');
+    if (ERROR_LABELS[raw]) return ERROR_LABELS[raw];
+    if (/^zh-(?:hant|tw|hk|mo)/i.test(raw)) return ERROR_LABELS['zh-TW'];
+    if (/^zh/i.test(raw)) return ERROR_LABELS['zh-CN'];
+    const base = raw.split('-')[0].toLowerCase();
+    return ERROR_LABELS[base] || ERROR_LABELS.en;
+  }
+
+  let escapeBound = false;
+  function showErrorBanner() {
+    const banner = el('errorBanner');
+    if (!banner) return;
+    const copy = errorCopy();
+    const textNode = el('errorText');
+    const resetBtn = el('errorResetBtn');
+    const reloadBtn = el('errorReloadBtn');
+    if (textNode) textNode.textContent = copy.msg;
+    if (resetBtn) resetBtn.textContent = copy.reset;
+    if (reloadBtn) {
+      reloadBtn.textContent = copy.reload;
+      reloadBtn.hidden = typeof window.__frReloadPage !== 'function';
+    }
+    banner.hidden = false;
+    if (escapeBound) return;
+    escapeBound = true;
+    resetBtn?.addEventListener('click', () => {
+      try { localStorage.removeItem(PREFS_KEY); } catch {}
+      try { localStorage.removeItem(LANG_KEY); } catch {}
+      if (typeof window.__frReloadPage === 'function') {
+        window.__frReloadPage();
+        return;
+      }
+      banner.hidden = true;
+      if (typeof recoverSoftReset === 'function') recoverSoftReset();
+    });
+    reloadBtn?.addEventListener('click', () => {
+      if (typeof window.__frReloadPage === 'function') window.__frReloadPage();
+    });
+  }
+
+  window.addEventListener('error', (event) => {
+    const msg = event && typeof event.message === 'string' ? event.message : '';
+    if (msg === 'ResizeObserver loop limit exceeded' || msg === 'ResizeObserver loop completed with undelivered notifications.') return;
+    if (msg === 'Script error.' && !event.filename) return;
+    showErrorBanner();
+  });
+
+  window.addEventListener('unhandledrejection', () => {
+    showErrorBanner();
+  });
 
   const NEON_PALETTE = [
     { hex: '#FF2A85', rgb: '255, 42, 133' },
@@ -49,12 +124,27 @@
     return Math.floor(Math.random() * max);
   }
 
+  function sanitizePrefs(parsed) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    if (parsed.schemaVersion !== undefined &&
+        (typeof parsed.schemaVersion !== 'number' || parsed.schemaVersion > PREFS_SCHEMA_VERSION)) {
+      return {};
+    }
+    const clean = {};
+    if (TOPIC_IDS.includes(parsed.topicId)) clean.topicId = parsed.topicId;
+    if (VALID_MODES.includes(parsed.mode)) clean.mode = parsed.mode;
+    if (typeof parsed.soundEnabled === 'boolean') clean.soundEnabled = parsed.soundEnabled;
+    if (PACE_ORDER.includes(parsed.pace)) clean.pace = parsed.pace;
+    if (typeof parsed.excludePrev === 'boolean') clean.excludePrev = parsed.excludePrev;
+    return clean;
+  }
+
   function loadPrefs() {
     try {
       const raw = localStorage.getItem(PREFS_KEY);
       if (!raw) return {};
       const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? parsed : {};
+      return sanitizePrefs(parsed);
     } catch {
       return {};
     }
@@ -63,6 +153,7 @@
   function savePrefs() {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
+        schemaVersion: PREFS_SCHEMA_VERSION,
         topicId: state.topicId,
         mode: state.mode,
         soundEnabled: sound.enabled,
@@ -222,7 +313,11 @@
   const sound = new SoundEngine(savedPrefs.soundEnabled !== false);
 
   const canvas = el('arena');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas ? canvas.getContext('2d') : null;
+  if (!ctx) {
+    showErrorBanner();
+    return;
+  }
   const dialog = document.querySelector('dialog');
   const languageSelect = el('language');
 
@@ -410,16 +505,19 @@
       ui.idleCard.classList.remove('hidden');
       ui.countdownHud.classList.remove('visible');
       ui.resultBanner.classList.remove('show');
+      ui.resultBanner.textContent = '';
       ui.statusHint.textContent = t.hintIdle;
     } else if (state.phase === 'WAITING') {
       ui.idleCard.classList.add('hidden');
       ui.countdownHud.classList.remove('visible');
       ui.resultBanner.classList.remove('show');
+      ui.resultBanner.textContent = '';
       ui.statusHint.textContent = t.hintNeedMore.replace('{n}', String(minRequiredFingers()));
     } else if (state.phase === 'COUNTDOWN') {
       ui.idleCard.classList.add('hidden');
       ui.countdownHud.classList.add('visible');
       ui.resultBanner.classList.remove('show');
+      ui.resultBanner.textContent = '';
       ui.statusHint.textContent = t.hintCounting;
     } else if (state.phase === 'LOCKED') {
       ui.idleCard.classList.add('hidden');
@@ -486,15 +584,51 @@
     dialog.close();
   });
 
+  dialog.addEventListener('click', (e) => {
+    if (e.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    const inside = e.clientX >= rect.left && e.clientX <= rect.right &&
+      e.clientY >= rect.top && e.clientY <= rect.bottom;
+    if (!inside) dialog.close();
+  });
+
   // Share button (R053: social/party interactive app -> top HUD).
-  let toastTimer = null;
+  let toastFadeTimer = null;
+  let toastHideTimer = null;
+  let shareFlashTimer = null;
+  const originalShareIcon = ui.shareBtn.innerHTML;
+
   function showToast(msg) {
     ui.shareToast.textContent = msg;
     ui.shareToast.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
+    clearTimeout(toastFadeTimer);
+    clearTimeout(toastHideTimer);
+    if (reducedMotion) {
+      ui.shareToast.classList.add('show');
+      toastHideTimer = setTimeout(() => {
+        ui.shareToast.classList.remove('show');
+        ui.shareToast.hidden = true;
+      }, 1800);
+      return;
+    }
+    void ui.shareToast.offsetWidth;
+    ui.shareToast.classList.add('show');
+    toastFadeTimer = setTimeout(() => {
+      ui.shareToast.classList.remove('show');
+    }, 1560);
+    toastHideTimer = setTimeout(() => {
       ui.shareToast.hidden = true;
-    }, 2200);
+    }, 1800);
+  }
+
+  function flashShareSuccess() {
+    ui.shareBtn.classList.add('copied');
+    ui.shareBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+    clearTimeout(shareFlashTimer);
+    shareFlashTimer = setTimeout(() => {
+      ui.shareBtn.classList.remove('copied');
+      ui.shareBtn.innerHTML = originalShareIcon;
+    }, 1800);
   }
 
   async function shareApp() {
@@ -519,6 +653,7 @@
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         await navigator.clipboard.writeText(payload);
+        flashShareSuccess();
         showToast(t.shareCopied);
         return;
       }
@@ -534,6 +669,7 @@
       area.select();
       const ok = document.execCommand('copy');
       area.remove();
+      if (ok) flashShareSuccess();
       showToast(ok ? t.shareCopied : t.shareFailed);
     } catch {
       showToast(t.shareFailed);
@@ -650,6 +786,21 @@
     state.pulseEnergy = 0;
     state.lastResult = null;
     updateUI();
+  }
+
+  function recoverSoftReset() {
+    state.topicId = 'bill';
+    state.mode = 'one';
+    state.pace = 'normal';
+    state.excludePrev = false;
+    state.lastWinnerIds.clear();
+    state.lastWinnerLabels.clear();
+    state.excludedIds.clear();
+    sound.enabled = true;
+    langChoice = null;
+    translate();
+    resetArena();
+    showToast(errorCopy().done);
   }
 
   function recalculatePhase(resetTimer) {
@@ -968,12 +1119,23 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') {
+      if (dialog.open) {
+        e.preventDefault();
+        dialog.close();
+      } else {
+        resetArena();
+      }
+      return;
+    }
+    if (dialog.open) return;
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-    if (e.key === 'Escape') {
-      resetArena();
+    if (e.key === '?') {
+      e.preventDefault();
+      dialog.showModal();
     } else if (e.code === 'Space' && tag !== 'BUTTON') {
       e.preventDefault();
       if (state.phase === 'LOCKED' && state.fingers.size >= minRequiredFingers()) {

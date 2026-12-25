@@ -10,6 +10,10 @@
   <meta property="og:description" content="Put 2–5 fingers on the screen, hold through the heartbeat countdown, and lock in the chosen one. Free, ad-free, and 100% offline.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://peterkuo.github.io/finger-roulette/">
+  <meta property="og:image" content="https://peterkuo.github.io/finger-roulette/icons/app-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="Finger Roulette neon multi-touch ring icon">
   <title>Finger Roulette</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -31,7 +35,7 @@
     <header class="top-hud">
       <div class="brand-group">
         <strong id="appTitle" data-text="appName">Finger Roulette</strong>
-        <span class="meta-line" dir="ltr"><small id="version">v002 · Beta</small> <span class="byline">by TaiOne</span></span>
+        <span class="meta-line" dir="ltr"><small id="version">v003 · Beta</small> <span class="byline">by TaiOne</span></span>
       </div>
       <div class="util-group">
         <button id="soundBtn" class="glass-pill icon-btn" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
@@ -88,6 +92,13 @@
   </main>
 
   <div class="toast" id="shareToast" role="status" aria-live="polite" hidden></div>
+  <div class="error-banner" id="errorBanner" role="alert" hidden>
+    <span id="errorText">Something went wrong. You can reset preferences or reload.</span>
+    <div class="error-actions">
+      <button id="errorResetBtn" type="button">Reset settings</button>
+      <button id="errorReloadBtn" type="button">Reload</button>
+    </div>
+  </div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
