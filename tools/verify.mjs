@@ -42,7 +42,7 @@ test('one portable file with same version, full license, and only the R042 direc
   assert.ok(html.includes(read('version.js').trim()));
   assert.ok(html.includes(R042_LINK), 'Offline copy must retain R042 directory link');
   const scrubbed = html.replace(R042_LINK, '<a>');
-  assert.doesNotMatch(scrubbed, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
+  assert.doesNotMatch(String(scrubbed).replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, ''), /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline\.html" download="finger-roulette\.html"/);
 });

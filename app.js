@@ -384,7 +384,7 @@
   // Used by site.js so manual installed updates never reload mid-countdown.
   window.isIdleForUpdate = () => state.phase === 'IDLE' || state.phase === 'LOCKED';
 
-  ui.version.textContent = RELEASE + ' · Beta';
+  ui.version.textContent = RELEASE;
   languageSelect.add(new Option('', 'auto'));
   for (const [code, text] of Object.entries(messages)) {
     languageSelect.add(new Option(text.name, code));
