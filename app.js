@@ -6,7 +6,8 @@
   const LANG_KEY = 'finger-roulette.language';
   const PREFS_KEY = 'finger-roulette.prefs';
   const MAX_FINGERS = 5;
-  const COUNTDOWN_DURATION = 3000;
+  const PACE_ORDER = ['fast', 'normal', 'slow'];
+  const PACE_MS = { fast: 2000, normal: 3000, slow: 4500 };
   const TOPIC_IDS = ['bill', 'drink', 'tod', 'pickup'];
   const VALID_MODES = ['one', 'two', 'teams'];
 
@@ -23,10 +24,10 @@
   };
 
   const TOPIC_META = {
-    bill: { chip: 'topicBillChip', head: 'topicBillHead' },
-    drink: { chip: 'topicDrinkChip', head: 'topicDrinkHead' },
-    tod: { chip: 'topicTodChip', head: 'topicTodHead' },
-    pickup: { chip: 'topicPickupChip', head: 'topicPickupHead' }
+    bill: { chip: 'topicBillChip', head: 'topicBillHead', tag: 'tagBill', one: 'resultBillOne', two: 'resultBillTwo' },
+    drink: { chip: 'topicDrinkChip', head: 'topicDrinkHead', tag: 'tagDrink', one: 'resultDrinkOne', two: 'resultDrinkTwo' },
+    tod: { chip: 'topicTodChip', head: 'topicTodHead', tag: 'tagTod', one: 'resultTodOne', two: 'resultTodTwo' },
+    pickup: { chip: 'topicPickupChip', head: 'topicPickupHead', tag: 'tagPickup', one: 'resultPickupOne', two: 'resultPickupTwo' }
   };
 
   const reducedMotion = typeof matchMedia === 'function' &&
@@ -64,9 +65,21 @@
       localStorage.setItem(PREFS_KEY, JSON.stringify({
         topicId: state.topicId,
         mode: state.mode,
-        soundEnabled: sound.enabled
+        soundEnabled: sound.enabled,
+        pace: state.pace,
+        excludePrev: state.excludePrev
       }));
     } catch {}
+  }
+
+  function shuffleInPlace(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
   }
 
   // Safely render simple **bold** segments without innerHTML.
@@ -233,6 +246,9 @@
     modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
     dockDemoBtn: el('dockDemoBtn'),
     clearBtn: el('clearBtn'),
+    dockOptions: el('dockOptions'),
+    paceBtn: el('paceBtn'),
+    excludeBtn: el('excludeBtn'),
     statusHint: el('statusHint'),
     shareToast: el('shareToast')
   };
@@ -244,6 +260,11 @@
     lang: 'en',
     topicId: TOPIC_IDS.includes(savedPrefs.topicId) ? savedPrefs.topicId : 'bill',
     mode: VALID_MODES.includes(savedPrefs.mode) ? savedPrefs.mode : 'one',
+    pace: PACE_ORDER.includes(savedPrefs.pace) ? savedPrefs.pace : 'normal',
+    excludePrev: savedPrefs.excludePrev === true,
+    lastWinnerIds: new Set(),
+    lastWinnerLabels: new Set(),
+    excludedIds: new Set(),
     phase: 'IDLE', // 'IDLE' | 'WAITING' | 'COUNTDOWN' | 'LOCKED'
     fingers: new Map(),
     simCounter: 0,
@@ -282,10 +303,35 @@
     return state.mode === 'two' ? 3 : 2;
   }
 
+  function countdownDuration() {
+    return PACE_MS[state.pace] || 3000;
+  }
+
+  function recomputeExcludedIds() {
+    state.excludedIds = new Set();
+    if (!state.excludePrev || state.mode === 'teams') return;
+    if (!state.lastWinnerIds.size && !state.lastWinnerLabels.size) return;
+    const list = Array.from(state.fingers.values());
+    if (list.length < 2) return;
+    const idMatches = list.filter(f => state.lastWinnerIds.has(f.id));
+    const matched = idMatches.length > 0
+      ? idMatches
+      : list.filter(f => state.lastWinnerLabels.has(f.label));
+    if (matched.length >= list.length) return;
+    for (const f of matched) state.excludedIds.add(f.id);
+  }
+
   function formatResultText(res, t) {
     if (!res) return '';
-    if (res.type === 'one') return t.resultOne.replace('{label}', res.labels[0]);
-    if (res.type === 'two') return t.resultTwo.replace('{pair}', res.labels.join(' & '));
+    const meta = TOPIC_META[state.topicId] || TOPIC_META.bill;
+    if (res.type === 'one') {
+      const tpl = t[meta.one] || t.resultOne;
+      return tpl.replace('{label}', res.labels[0]);
+    }
+    if (res.type === 'two') {
+      const tpl = t[meta.two] || t.resultTwo;
+      return tpl.replace('{pair}', res.labels.join(' & '));
+    }
     return t.resultTeams.replace('{a}', String(res.countA)).replace('{b}', String(res.countB));
   }
 
@@ -303,6 +349,7 @@
         state.topicId = id;
         savePrefs();
         renderTopics();
+        if (state.phase === 'LOCKED') updateUI();
         if (!reducedMotion) {
           ui.topicHeadline.classList.remove('pulse');
           void ui.topicHeadline.offsetWidth;
@@ -331,10 +378,31 @@
     ui.soundBtn.title = sound.enabled ? t.soundOn : t.soundOff;
   }
 
+  function syncOptionButtons() {
+    const t = currentDict();
+    const paceText = state.pace === 'fast'
+      ? t.paceFast
+      : state.pace === 'slow'
+        ? t.paceSlow
+        : t.paceNormal;
+    ui.paceBtn.textContent = paceText;
+    ui.paceBtn.setAttribute('aria-label', `${t.paceLabel}: ${paceText}`);
+    ui.paceBtn.title = t.paceLabel;
+
+    const inTeams = state.mode === 'teams';
+    ui.excludeBtn.textContent = t.excludePrev;
+    ui.excludeBtn.setAttribute('aria-pressed', String(state.excludePrev));
+    ui.excludeBtn.disabled = inTeams;
+    const exLabel = inTeams ? t.excludePrevDisabled : t.excludePrevAria;
+    ui.excludeBtn.setAttribute('aria-label', exLabel);
+    ui.excludeBtn.title = exLabel;
+  }
+
   function updateUI() {
     const t = currentDict();
     syncModeButtons();
     syncSoundButton();
+    syncOptionButtons();
 
     ui.dockDemoBtn.textContent = state.phase === 'LOCKED' ? t.dockReplay : t.dockDemo;
 
@@ -378,6 +446,7 @@
     ui.shareBtn.setAttribute('aria-label', t.share);
     ui.shareBtn.title = t.share;
     ui.modeSegment.setAttribute('aria-label', t.modeGroupLabel);
+    ui.dockOptions.setAttribute('aria-label', t.optionsGroupLabel);
     ui.topicChips.setAttribute('aria-label', t.topicsGroupLabel);
     ui.moreApps.setAttribute('aria-label', t.moreAppsAria);
 
@@ -610,9 +679,10 @@
         const now = performance.now();
         state.countdownStart = now;
         state.nextBeatTime = now;
-        ui.countdownNum.textContent = (COUNTDOWN_DURATION / 1000).toFixed(1);
+        ui.countdownNum.textContent = (countdownDuration() / 1000).toFixed(1);
       }
     }
+    recomputeExcludedIds();
     updateUI();
   }
 
@@ -623,13 +693,16 @@
       return;
     }
 
-    const shuffled = list.slice();
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = randomInt(i + 1);
-      const tmp = shuffled[i];
-      shuffled[i] = shuffled[j];
-      shuffled[j] = tmp;
+    recomputeExcludedIds();
+    const eligible = [];
+    const excluded = [];
+    for (const f of list) {
+      if (state.excludedIds.has(f.id)) excluded.push(f);
+      else eligible.push(f);
     }
+    shuffleInPlace(eligible);
+    shuffleInPlace(excluded);
+    const shuffled = eligible.concat(excluded);
 
     state.phase = 'LOCKED';
     state.flashAlpha = reducedMotion ? 0.18 : 0.68;
@@ -646,6 +719,8 @@
       });
       spawnExplosion(winner.x, winner.y, winner.color.rgb, 84);
       spawnShockwave(winner.x, winner.y, winner.color.rgb, 240);
+      state.lastWinnerIds = new Set([winner.id]);
+      state.lastWinnerLabels = new Set([winner.label]);
       state.lastResult = { type: 'one', labels: [winner.label] };
     } else if (state.mode === 'two') {
       const w1 = shuffled[0];
@@ -657,6 +732,8 @@
       spawnShockwave(w1.x, w1.y, w1.color.rgb, 210);
       spawnExplosion(w2.x, w2.y, w2.color.rgb, 64);
       spawnShockwave(w2.x, w2.y, w2.color.rgb, 210);
+      state.lastWinnerIds = new Set([w1.id, w2.id]);
+      state.lastWinnerLabels = new Set([w1.label, w2.label]);
       state.lastResult = { type: 'two', labels: [w1.label, w2.label] };
     } else {
       const half = Math.ceil(shuffled.length / 2);
@@ -865,6 +942,31 @@
   });
   ui.clearBtn.addEventListener('click', resetArena);
 
+  ui.paceBtn.addEventListener('click', () => {
+    const idx = PACE_ORDER.indexOf(state.pace);
+    state.pace = PACE_ORDER[(idx + 1) % PACE_ORDER.length];
+    savePrefs();
+    if (state.phase === 'COUNTDOWN') {
+      const now = performance.now();
+      state.countdownStart = now;
+      state.nextBeatTime = now;
+      ui.countdownNum.textContent = (countdownDuration() / 1000).toFixed(1);
+    }
+    updateUI();
+  });
+
+  ui.excludeBtn.addEventListener('click', () => {
+    if (state.mode === 'teams') return;
+    state.excludePrev = !state.excludePrev;
+    if (!state.excludePrev) {
+      state.lastWinnerIds.clear();
+      state.lastWinnerLabels.clear();
+    }
+    savePrefs();
+    recomputeExcludedIds();
+    updateUI();
+  });
+
   document.addEventListener('keydown', (e) => {
     if (dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
     const tag = e.target && e.target.tagName;
@@ -1001,8 +1103,9 @@
   }
 
   function drawFingerRing(f, now, progress) {
+    const isExcluded = (state.phase === 'WAITING' || state.phase === 'COUNTDOWN') && state.excludedIds.has(f.id);
     f.scale += (1 - f.scale) * 0.22;
-    const targetAlpha = f.status === 'loser' ? 0.16 : 1;
+    const targetAlpha = f.status === 'loser' ? 0.16 : isExcluded ? 0.56 : 1;
     f.alpha += (targetAlpha - f.alpha) * 0.14;
 
     if (!reducedMotion) {
@@ -1086,11 +1189,14 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const t = currentDict();
+    const meta = TOPIC_META[state.topicId] || TOPIC_META.bill;
     const tagText = isWinner
-      ? t.winnerTag
+      ? (t[meta.tag] || t.winnerTag)
       : isTeam
         ? (f.team === 'A' ? t.teamA : t.teamB)
-        : f.label;
+        : isExcluded
+          ? `${f.label} ⏭`
+          : f.label;
     const tagY = -(r + 22);
     const pillW = ctx.measureText(tagText).width + 18;
     const pillH = 24;
@@ -1158,9 +1264,10 @@
     let progress = 0;
 
     if (state.phase === 'COUNTDOWN') {
+      const duration = countdownDuration();
       const elapsed = now - state.countdownStart;
-      const remaining = Math.max(0, COUNTDOWN_DURATION - elapsed);
-      progress = Math.min(1, elapsed / COUNTDOWN_DURATION);
+      const remaining = Math.max(0, duration - elapsed);
+      progress = Math.min(1, elapsed / duration);
 
       ui.countdownNum.textContent = (remaining / 1000).toFixed(1);
 
@@ -1170,8 +1277,8 @@
         if (typeof navigator.vibrate === 'function') {
           try { navigator.vibrate(16); } catch (_) {}
         }
-        const interval = 430 - progress * 315;
-        state.nextBeatTime = now + Math.max(110, interval);
+        const rawInterval = (430 - progress * 315) * (duration / 3000);
+        state.nextBeatTime = now + Math.min(520, Math.max(105, rawInterval));
       }
 
       if (remaining <= 0) {

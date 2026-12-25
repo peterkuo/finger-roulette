@@ -346,3 +346,16 @@ test('no duplicate HTML ids and no root-relative paths', () => {
   assert.equal(new Set(ids).size, ids.length, 'Duplicate id found in index.html');
   assert.doesNotMatch(html, /(?:href|src)="\/[^/]/, 'Avoid root-relative paths');
 });
+
+test('topic-aware winner copy, pace labels, and exclude-previous strings across all 18 locales', () => {
+  const singleKeys = ['resultBillOne', 'resultDrinkOne', 'resultTodOne', 'resultPickupOne'];
+  const pairKeys = ['resultBillTwo', 'resultDrinkTwo', 'resultTodTwo', 'resultPickupTwo'];
+  const tagKeys = ['tagBill', 'tagDrink', 'tagTod', 'tagPickup'];
+  const optKeys = ['optionsGroupLabel', 'paceLabel', 'paceFast', 'paceNormal', 'paceSlow',
+    'excludePrev', 'excludePrevAria', 'excludePrevDisabled', 'helpOptions'];
+  for (const [lang, t] of Object.entries(messages)) {
+    for (const key of singleKeys) assert.ok(t[key]?.includes('{label}'), `${lang} ${key}`);
+    for (const key of pairKeys) assert.ok(t[key]?.includes('{pair}'), `${lang} ${key}`);
+    for (const key of [...tagKeys, ...optKeys]) assert.ok(t[key]?.trim(), `${lang} ${key}`);
+  }
+});

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#05050A">
-  <meta name="description" content="Finger Roulette — a multi-touch neon party picker for phones, tablets and desktops. Decide who pays, drinks, or joins which team in 3 seconds, 100% offline.">
+  <meta name="description" content="Finger Roulette — a multi-touch neon party picker for phones, tablets and desktops. Decide who pays, drinks, or joins which team with a heartbeat countdown, 100% offline.">
   <meta property="og:title" content="Finger Roulette">
-  <meta property="og:description" content="Put 2–5 fingers on the screen, hold for a 3-second heartbeat countdown, and lock in the chosen one. Free, ad-free, and 100% offline.">
+  <meta property="og:description" content="Put 2–5 fingers on the screen, hold through the heartbeat countdown, and lock in the chosen one. Free, ad-free, and 100% offline.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://peterkuo.github.io/finger-roulette/">
   <title>Finger Roulette</title>
@@ -31,7 +31,7 @@
     <header class="top-hud">
       <div class="brand-group">
         <strong id="appTitle" data-text="appName">Finger Roulette</strong>
-        <span class="meta-line" dir="ltr"><small id="version">v001 · Beta</small> <span class="byline">by TaiOne</span></span>
+        <span class="meta-line" dir="ltr"><small id="version">v002 · Beta</small> <span class="byline">by TaiOne</span></span>
       </div>
       <div class="util-group">
         <button id="soundBtn" class="glass-pill icon-btn" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
@@ -75,6 +75,10 @@
           <button class="sim-btn" id="dockDemoBtn" type="button" data-text="dockDemo">🎲 Demo 4P</button>
           <button class="clear-btn" id="clearBtn" type="button" data-text="clear">Clear</button>
         </div>
+        <div class="dock-options" id="dockOptions" role="group" aria-label="Round options">
+          <button class="opt-pill" id="paceBtn" type="button" aria-label="Countdown pace">⏱ Normal 3s</button>
+          <button class="opt-pill" id="excludeBtn" type="button" aria-pressed="false" data-text="excludePrev">🚫 Skip last</button>
+        </div>
       </div>
       <div class="status-meta">
         <span id="statusHint">Click anywhere to add a finger ring · Click a ring to remove</span>
@@ -94,6 +98,7 @@
       <p data-rich="helpPlay"></p>
       <p data-rich="helpDesktop"></p>
       <p data-rich="helpModes"></p>
+      <p data-rich="helpOptions"></p>
       <p data-rich="helpSound"></p>
       <p data-rich="helpLimit"></p>
     </div>

@@ -525,8 +525,55 @@ summary:focus-visible {
 }
 
 .sim-btn:active,
-.clear-btn:active {
+.clear-btn:active,
+.opt-pill:active:not(:disabled) {
   transform: scale(0.96);
+}
+
+.dock-options {
+  display: flex;
+  width: 100%;
+  flex: 0 0 100%;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.opt-pill {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.12s ease, opacity 0.18s ease;
+}
+
+.opt-pill:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.opt-pill[aria-pressed="true"] {
+  background: rgba(255, 230, 0, 0.16);
+  border-color: rgba(255, 230, 0, 0.65);
+  color: #FFE600;
+  box-shadow: 0 0 14px rgba(255, 230, 0, 0.22);
+}
+
+.opt-pill:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .status-meta {
@@ -854,6 +901,9 @@ dialog pre {
   .mode-segment {
     flex: none;
   }
+  .dock-options {
+    flex: none;
+  }
   .action-row {
     width: 100%;
   }
@@ -873,21 +923,52 @@ dialog pre {
   .ui-layer {
     gap: 4px;
   }
-  .touch-orb {
+  .topic-stage {
+    gap: 3px;
+  }
+  .topic-chip {
+    min-height: 30px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
+  }
+  .touch-orb,
+  .idle-sub {
     display: none;
   }
+  .idle-card {
+    gap: 6px;
+  }
+  .idle-title {
+    font-size: 0.94rem;
+  }
   .topic-headline {
-    font-size: 1.35rem;
+    font-size: 1.3rem;
   }
   .result-slot {
-    min-height: 30px;
+    min-height: 0;
+  }
+  .result-banner:empty {
+    display: none;
   }
   .idle-cta {
-    min-height: 44px;
-    padding: 8px 18px;
+    min-height: 38px;
+    padding: 6px 18px;
+    font-size: 0.86rem;
   }
   .status-meta {
     display: none;
+  }
+  .dock-panel {
+    padding: 6px;
+    gap: 5px;
+  }
+  .dock-options {
+    padding-top: 4px;
+  }
+  .opt-pill {
+    min-height: 32px;
+    padding: 2px 10px;
+    font-size: 0.75rem;
   }
 }
 

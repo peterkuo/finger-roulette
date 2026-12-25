@@ -2,18 +2,19 @@
 
 Live app: [https://peterkuo.github.io/finger-roulette/](https://peterkuo.github.io/finger-roulette/) · Directory: [TaiOne Web Apps](https://peterkuo.github.io/webApps/)
 
-A multi-touch neon party picker for phones, tablets, and desktops (`v001 · Beta`). Put 2–5 fingers on the screen, hold through the 3-second accelerating heartbeat countdown, and lock in who pays, who drinks, or how to split into two teams—100% offline with zero ads, zero tracking of inputs, and zero external audio files.
+A multi-touch neon party picker for phones, tablets, and desktops (`v002 · Beta`). Put 2–5 fingers on the screen, hold through the accelerating heartbeat countdown (`2s` / `3s` / `4.5s`), and lock in who pays, who drinks, or how to split into two teams—100% offline with zero ads, zero tracking of inputs, and zero external audio files.
 
 ## Features
 
 - **Real Multi-Touch (up to 5 fingers)**: Built for iPhone, iPad, and Android phones/tablets with gesture hijacking disabled on the canvas so group play never triggers scroll, zoom, or text selection.
 - **Desktop Simulation Mode**: Click empty space to place a neon ring, drag to reposition, click a ring to remove it, or press **Demo 4P** (`Space`) to test all 4 players instantly. Real touch input automatically clears simulated rings.
 - **3 Selection Modes**: **Pick 1** (2+ fingers), **Pick 2** (3+ fingers), and **2 Teams** (2+ fingers, Cyan vs. Pink with glowing neon team tethers). Powered by `crypto.getRandomValues()` Fisher-Yates shuffling when available.
-- **4 Party Topics**: Who Pays?, Who Drinks?, Truth or Dare, and Who Gets Food?
+- **4 Party Topics with Dynamic Copy**: Who Pays? (`Thanks for treating!`), Who Drinks? (`Cheers!`), Truth or Dare (`Your turn!`), and Who Gets Food? (`Thanks for grabbing food!`)—switching topics even updates a locked result banner immediately.
+- **Countdown Pace & Skip Last**: Cycle countdown speed between **Fast 2s**, **Normal 3s**, and **Slow 4.5s**. Toggle **Skip last** (off by default) to exclude the previous round's chosen finger when tapping **Spin Again** or keeping matching **P1–P5** positions (disabled automatically in 2 Teams mode).
 - **Synthesized Web Audio & Haptics**: Procedural join chimes, accelerating heartbeat kick/tick, and lock-in explosion chord—no MP3 downloads and no silent keepalive audio. Android devices also receive subtle vibration feedback.
 - **Share & Copy (R053)**: Share the app or the locked result via the Web Share API with automatic clipboard fallback.
 - **18 Languages**: Automatic primary-language detection with English fallback and manual override (Traditional Chinese, Simplified Chinese, English, Japanese, Korean, Spanish, Portuguese, French, German, Italian, Russian, Turkish, Arabic RTL, Hindi, Bengali, Indonesian, Vietnamese, Thai).
-- **Local Preferences**: Only your selected language, topic, mode, and sound toggle are stored locally in `localStorage`.
+- **Local Preferences**: Only your selected language, topic, mode, countdown pace, skip-last toggle, and sound toggle are stored locally in `localStorage`.
 
 ## Hardware Limits & Tips
 
