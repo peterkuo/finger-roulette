@@ -30,8 +30,9 @@
 - `tools/directory-names.json` 18 語系名稱皆已填妥並通過 `validateDirectoryNames` 驗證（德文採用自然複合詞 `Fingerroulette`）。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- **GitHub 公開清單 `webApps`**：預定於本版 Pages 驗收完成後以 `finger-roulette,webApps` 聯鎖同步（`data-version-file data-beta`、18 語系名稱與簡介、自訂 SVG 圖示），實際狀態見最終交接回報。
-- **Local 測試清單（`webapp-kit/webApps.html`）**：登記 `finger-roulette`（`指尖命運輪盤`）並於發布後執行 `node tools/catalog.mjs --refresh`。
+- **GitHub 公開清單 `webApps`**：已收錄為第 51 款（`app50` / `summary50`、`data-version-file data-beta`、18 語系名稱與簡介、自訂 SVG 圖示與雙語展示頁 `about/finger-roulette/`、`about/zh-tw/finger-roulette/`），並修正 `build-showcase.mjs` 舊版正則造成的圖卡版號欄位異常（未觸動其他 20 個既有檔案）。`webApps` **`v116`**（`8bff58ce67a9ad3ef36a3b0a847a2d0700c556ca`）`36/36 PASS`，GitHub Pages `status: "built"`（`2026-12-25T01:24:05Z`）。
+  - **待補項目（R044）**：`sitemap-sync.mjs` 因本機 DNS 將 `*.github.io` 解析至 `202.39.62.156` 回傳 `preflight-failed`（`state: pending`）；待網路 DNS 恢復後於乾淨 `webApps` `main` 重跑 `node tools/publish.mjs` 即可補齊總索引檢查，無須重發 `finger-roulette`。
+- **Local 測試清單（`webapp-kit/webApps.html`）**：已登記 `finger-roulette`（`指尖命運輪盤`）並刷新驗證 `http://127.0.0.1:4417/finger-roulette/` 回應 `200`（`const RELEASE = 'v001';`）。
 
 ## 本機預覽、測試、建置及發布指令
 ```sh
@@ -40,13 +41,13 @@ node tools/prepare-preview.mjs
 node --test tools/verify.mjs
 node tools/preview.mjs
 ```
-- 本機預覽：[http://127.0.0.1:4173/](http://127.0.0.1:4173/)
+- 本機預覽：[http://127.0.0.1:4173/](http://127.0.0.1:4173/)（Local 清單：[http://127.0.0.1:4417/finger-roulette/](http://127.0.0.1:4417/finger-roulette/)）
 - 發布：`node tools/publish.mjs`（乾淨 `main` 分支，沿用已預覽的 `v001`）
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 儲存庫：`https://github.com/peterkuo/finger-roulette`（Public，`main` 分支）
-- Pages 來源：`main` 分支根目錄（`/`）
-- 正式網址：`https://peterkuo.github.io/finger-roulette/`
+- 儲存庫：[https://github.com/peterkuo/finger-roulette](https://github.com/peterkuo/finger-roulette)（Public，`main` 分支，程式碼首發提交 `5803f063e043ac109c8cad29ed99e836834f1f26`）
+- Pages 來源：`main` 分支根目錄（`/`，`https_enforced: true`）
+- 正式網址：[https://peterkuo.github.io/finger-roulette/](https://peterkuo.github.io/finger-roulette/)（GitHub Deployments API `8833761741`：`state: "success"`，2026-12-25T01:13:48Z；唯本機 DNS 解析 `peterkuo.github.io` 至 `202.39.62.156` 導致直接 HTTPS 抓取逾時，待 DNS 恢復或於行動網路／他機打開複核）
 
 ## 如何查核線上版本與本機待發布內容
 - 比較 `git rev-parse HEAD` 與 `git ls-remote origin refs/heads/main`。
