@@ -87,16 +87,19 @@
   });
 
   const NEON_PALETTE = [
-    { hex: '#FF2A85', rgb: '255, 42, 133' },
-    { hex: '#00F0FF', rgb: '0, 240, 255' },
-    { hex: '#FFE600', rgb: '255, 230, 0' },
-    { hex: '#B537F2', rgb: '181, 55, 242' },
-    { hex: '#FF6B00', rgb: '255, 107, 0' }
+    { hex: '#FF2A85', rgb: '255, 42, 133', colorKey: 'colorPink' },
+    { hex: '#00F0FF', rgb: '0, 240, 255', colorKey: 'colorCyan' },
+    { hex: '#FFE600', rgb: '255, 230, 0', colorKey: 'colorYellow' },
+    { hex: '#B537F2', rgb: '181, 55, 242', colorKey: 'colorPurple' },
+    { hex: '#FF6B00', rgb: '255, 107, 0', colorKey: 'colorOrange' }
   ];
   const TEAM_COLORS = {
     A: { hex: '#00F0FF', rgb: '0, 240, 255' },
     B: { hex: '#FF2A85', rgb: '255, 42, 133' }
   };
+
+  const SOUND_ON_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  const SOUND_OFF_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 
   const TOPIC_META = {
     bill: { chip: 'topicBillChip', head: 'topicBillHead', tag: 'tagBill', one: 'resultBillOne', two: 'resultBillTwo' },
@@ -322,6 +325,7 @@
   const languageSelect = el('language');
 
   const ui = {
+    uiLayer: el('uiLayer'),
     appTitle: el('appTitle'),
     version: el('version'),
     soundBtn: el('soundBtn'),
@@ -330,20 +334,21 @@
     closeBtn: el('close'),
     moreApps: el('moreApps'),
     topicChips: el('topicChips'),
-    topicHeadline: el('topicHeadline'),
     resultBanner: el('resultBanner'),
     centerStage: document.querySelector('.center-stage'),
     idleCard: el('idleCard'),
-    heroDemoBtn: el('heroDemoBtn'),
     countdownHud: el('countdownHud'),
     countdownNum: el('countdownNum'),
     modeSegment: el('modeSegment'),
     modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
     dockDemoBtn: el('dockDemoBtn'),
+    replayBtn: el('replayBtn'),
     clearBtn: el('clearBtn'),
     dockOptions: el('dockOptions'),
     paceBtn: el('paceBtn'),
+    paceBtnLabel: el('paceBtnLabel'),
     excludeBtn: el('excludeBtn'),
+    excludeBtnLabel: el('excludeBtnLabel'),
     statusHint: el('statusHint'),
     shareToast: el('shareToast')
   };
@@ -362,13 +367,14 @@
     excludedIds: new Set(),
     phase: 'IDLE', // 'IDLE' | 'WAITING' | 'COUNTDOWN' | 'LOCKED'
     fingers: new Map(),
+    ghosts: [],
     simCounter: 0,
     countdownStart: 0,
     nextBeatTime: 0,
     pulseEnergy: 0,
     flashAlpha: 0,
     scanAngle: 0,
-    lastResult: null, // { type: 'one'|'two'|'teams', labels?: string[], countA?: number, countB?: number }
+    lastResult: null, // { type: 'one'|'two'|'teams', colorIdxs?: number[], countA?: number, countB?: number }
     particles: [],
     shockwaves: [],
     stars: [],
@@ -416,16 +422,23 @@
     for (const f of matched) state.excludedIds.add(f.id);
   }
 
+  function colorNameFor(colorIdx, t) {
+    const entry = NEON_PALETTE[colorIdx % NEON_PALETTE.length];
+    return (entry && t[entry.colorKey]) || `P${colorIdx + 1}`;
+  }
+
   function formatResultText(res, t) {
     if (!res) return '';
     const meta = TOPIC_META[state.topicId] || TOPIC_META.bill;
     if (res.type === 'one') {
       const tpl = t[meta.one] || t.resultOne;
-      return tpl.replace('{label}', res.labels[0]);
+      const label = colorNameFor(res.colorIdxs[0], t);
+      return tpl.replace('{label}', label);
     }
     if (res.type === 'two') {
       const tpl = t[meta.two] || t.resultTwo;
-      return tpl.replace('{pair}', res.labels.join(' & '));
+      const pair = res.colorIdxs.map(idx => colorNameFor(idx, t)).join(' & ');
+      return tpl.replace('{pair}', pair);
     }
     return t.resultTeams.replace('{a}', String(res.countA)).replace('{b}', String(res.countB));
   }
@@ -441,20 +454,14 @@
       btn.dataset.topic = id;
       btn.textContent = t[TOPIC_META[id].chip];
       btn.addEventListener('click', () => {
+        if (state.phase === 'COUNTDOWN') return;
         state.topicId = id;
         savePrefs();
         renderTopics();
         if (state.phase === 'LOCKED') updateUI();
-        if (!reducedMotion) {
-          ui.topicHeadline.classList.remove('pulse');
-          void ui.topicHeadline.offsetWidth;
-          ui.topicHeadline.classList.add('pulse');
-          setTimeout(() => ui.topicHeadline.classList.remove('pulse'), 200);
-        }
       });
       ui.topicChips.appendChild(btn);
     }
-    ui.topicHeadline.textContent = t[TOPIC_META[state.topicId].head];
   }
 
   function syncModeButtons() {
@@ -467,7 +474,7 @@
 
   function syncSoundButton() {
     const t = currentDict();
-    ui.soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
+    ui.soundBtn.innerHTML = sound.enabled ? SOUND_ON_SVG : SOUND_OFF_SVG;
     ui.soundBtn.setAttribute('aria-pressed', String(sound.enabled));
     ui.soundBtn.setAttribute('aria-label', sound.enabled ? t.soundOn : t.soundOff);
     ui.soundBtn.title = sound.enabled ? t.soundOn : t.soundOff;
@@ -480,12 +487,12 @@
       : state.pace === 'slow'
         ? t.paceSlow
         : t.paceNormal;
-    ui.paceBtn.textContent = paceText;
+    ui.paceBtnLabel.textContent = paceText;
     ui.paceBtn.setAttribute('aria-label', `${t.paceLabel}: ${paceText}`);
     ui.paceBtn.title = t.paceLabel;
 
     const inTeams = state.mode === 'teams';
-    ui.excludeBtn.textContent = t.excludePrev;
+    ui.excludeBtnLabel.textContent = t.excludePrev;
     ui.excludeBtn.setAttribute('aria-pressed', String(state.excludePrev));
     ui.excludeBtn.disabled = inTeams;
     const exLabel = inTeams ? t.excludePrevDisabled : t.excludePrevAria;
@@ -499,7 +506,13 @@
     syncSoundButton();
     syncOptionButtons();
 
-    ui.dockDemoBtn.textContent = state.phase === 'LOCKED' ? t.dockReplay : t.dockDemo;
+    ui.uiLayer.classList.toggle('is-countdown', state.phase === 'COUNTDOWN');
+
+    const hasAny = state.fingers.size > 0 || state.ghosts.length > 0;
+    const canReplay = state.phase === 'LOCKED' && state.fingers.size >= minRequiredFingers();
+    ui.dockDemoBtn.hidden = state.phase === 'COUNTDOWN' || canReplay;
+    ui.replayBtn.hidden = !canReplay;
+    ui.clearBtn.hidden = !hasAny;
 
     if (state.phase === 'IDLE') {
       ui.idleCard.classList.remove('hidden');
@@ -764,10 +777,27 @@
   }
 
   function removeFinger(id) {
-    if (!state.fingers.has(id)) return;
+    const f = state.fingers.get(id);
+    if (!f) return;
+    if (state.phase === 'LOCKED' && (f.status === 'winner' || f.status === 'teamA' || f.status === 'teamB')) {
+      state.ghosts.push({
+        x: f.x,
+        y: f.y,
+        color: f.color,
+        colorIdx: f.colorIdx,
+        status: f.status,
+        team: f.team,
+        label: f.label,
+        rot: f.rot,
+        scale: 1,
+        alpha: 0.82,
+        isGhost: true
+      });
+    }
     state.fingers.delete(id);
     if (state.phase === 'LOCKED') {
-      if (state.fingers.size === 0) resetArena();
+      if (state.fingers.size === 0 && state.ghosts.length === 0) resetArena();
+      else updateUI();
       return;
     }
     recalculatePhase(true);
@@ -781,6 +811,7 @@
 
   function resetArena() {
     state.fingers.clear();
+    state.ghosts = [];
     state.phase = 'IDLE';
     state.countdownStart = 0;
     state.pulseEnergy = 0;
@@ -804,6 +835,7 @@
   }
 
   function recalculatePhase(resetTimer) {
+    state.ghosts = [];
     const count = state.fingers.size;
     const need = minRequiredFingers();
 
@@ -856,7 +888,8 @@
     const shuffled = eligible.concat(excluded);
 
     state.phase = 'LOCKED';
-    state.flashAlpha = reducedMotion ? 0.18 : 0.68;
+    state.ghosts = [];
+    state.flashAlpha = reducedMotion ? 0 : 0.68;
     state.pulseEnergy = 1.0;
     sound.playExplosion();
     if (typeof navigator.vibrate === 'function') {
@@ -872,7 +905,7 @@
       spawnShockwave(winner.x, winner.y, winner.color.rgb, 240);
       state.lastWinnerIds = new Set([winner.id]);
       state.lastWinnerLabels = new Set([winner.label]);
-      state.lastResult = { type: 'one', labels: [winner.label] };
+      state.lastResult = { type: 'one', colorIdxs: [winner.colorIdx] };
     } else if (state.mode === 'two') {
       const w1 = shuffled[0];
       const w2 = shuffled[1];
@@ -885,7 +918,7 @@
       spawnShockwave(w2.x, w2.y, w2.color.rgb, 210);
       state.lastWinnerIds = new Set([w1.id, w2.id]);
       state.lastWinnerLabels = new Set([w1.label, w2.label]);
-      state.lastResult = { type: 'two', labels: [w1.label, w2.label] };
+      state.lastResult = { type: 'two', colorIdxs: [w1.colorIdx, w2.colorIdx] };
     } else {
       const half = Math.ceil(shuffled.length / 2);
       let countA = 0;
@@ -917,6 +950,7 @@
   function runFourPlayerDemo() {
     sound.unlock();
     state.fingers.clear();
+    state.ghosts = [];
     state.lastResult = null;
 
     const rect = ui.centerStage.getBoundingClientRect();
@@ -981,9 +1015,19 @@
     }
 
     if (state.phase === 'LOCKED') {
-      state.fingers.clear();
-      state.phase = 'IDLE';
+      state.ghosts = [];
       state.lastResult = null;
+      if (state.fingers.size > 0) {
+        // Keep fingers still resting on screen and reset them for the new round.
+        for (const f of state.fingers.values()) {
+          f.status = 'active';
+          f.team = null;
+          f.color = NEON_PALETTE[f.colorIdx];
+        }
+        state.phase = 'WAITING';
+      } else {
+        state.phase = 'IDLE';
+      }
     }
 
     for (let i = 0; i < e.changedTouches.length; i++) {
@@ -1076,6 +1120,7 @@
 
   for (const btn of ui.modeBtns) {
     btn.addEventListener('click', () => {
+      if (state.phase === 'COUNTDOWN') return;
       state.mode = btn.dataset.mode;
       savePrefs();
       if (state.fingers.size > 0) recalculatePhase(true);
@@ -1083,12 +1128,13 @@
     });
   }
 
-  ui.heroDemoBtn.addEventListener('click', runFourPlayerDemo);
   ui.dockDemoBtn.addEventListener('click', () => {
+    if (state.phase === 'COUNTDOWN') return;
+    runFourPlayerDemo();
+  });
+  ui.replayBtn.addEventListener('click', () => {
     if (state.phase === 'LOCKED' && state.fingers.size >= minRequiredFingers()) {
       recalculatePhase(true);
-    } else {
-      runFourPlayerDemo();
     }
   });
   ui.clearBtn.addEventListener('click', resetArena);
@@ -1205,9 +1251,9 @@
 
   function drawConnections() {
     const list = Array.from(state.fingers.values());
-    if (list.length < 2) return;
 
     if (state.phase === 'COUNTDOWN') {
+      if (list.length < 2) return;
       ctx.save();
       ctx.lineWidth = 1.2 + state.pulseEnergy * 1.4;
       for (let i = 0; i < list.length; i++) {
@@ -1226,8 +1272,10 @@
       }
       ctx.restore();
     } else if (state.phase === 'LOCKED' && state.mode === 'teams') {
+      const combined = list.concat(state.ghosts);
+      if (combined.length < 2) return;
       ['A', 'B'].forEach((team) => {
-        const members = list.filter((f) => f.team === team);
+        const members = combined.filter((f) => f.team === team);
         if (members.length < 2) return;
         const rgb = TEAM_COLORS[team].rgb;
         ctx.save();
@@ -1265,13 +1313,14 @@
   }
 
   function drawFingerRing(f, now, progress) {
-    const isExcluded = (state.phase === 'WAITING' || state.phase === 'COUNTDOWN') && state.excludedIds.has(f.id);
+    const isGhost = f.isGhost === true;
+    const isExcluded = !isGhost && (state.phase === 'WAITING' || state.phase === 'COUNTDOWN') && state.excludedIds.has(f.id);
     f.scale += (1 - f.scale) * 0.22;
-    const targetAlpha = f.status === 'loser' ? 0.16 : isExcluded ? 0.56 : 1;
+    const targetAlpha = isGhost ? 0.72 : (f.status === 'loser' ? 0.16 : isExcluded ? 0.52 : 1);
     f.alpha += (targetAlpha - f.alpha) * 0.14;
 
     if (!reducedMotion) {
-      const spinSpeed = state.phase === 'COUNTDOWN' ? (0.045 + progress * 0.14) : (f.status === 'winner' ? 0.08 : 0.025);
+      const spinSpeed = state.phase === 'COUNTDOWN' ? (0.045 + progress * 0.14) : (f.status === 'winner' ? (isGhost ? 0.035 : 0.08) : 0.025);
       f.rot += spinSpeed;
     }
 
@@ -1280,7 +1329,7 @@
     const baseRadius = isWinner ? 60 : 46;
     const pulseRadius = state.phase === 'COUNTDOWN'
       ? state.pulseEnergy * 8.5
-      : (isWinner && !reducedMotion ? Math.sin(now * 0.01) * 4.5 : 0);
+      : (isWinner && !reducedMotion ? Math.sin(now * 0.01) * (isGhost ? 2.5 : 4.5) : 0);
     const r = (baseRadius + pulseRadius) * f.scale;
 
     ctx.save();
@@ -1302,12 +1351,14 @@
     ctx.shadowColor = f.color.hex;
     ctx.shadowBlur = isWinner ? 26 : 15;
     ctx.lineWidth = isWinner ? 4.5 : 3.2;
+    if (isGhost || isExcluded) ctx.setLineDash([8, 6]);
     for (let i = 0; i < 3; i++) {
       const start = i * ((Math.PI * 2) / 3);
       ctx.beginPath();
       ctx.arc(0, 0, r, start, start + Math.PI * 0.46);
       ctx.stroke();
     }
+    ctx.setLineDash([]);
     ctx.restore();
 
     ctx.save();
@@ -1321,7 +1372,7 @@
     ctx.setLineDash([]);
     ctx.restore();
 
-    ctx.fillStyle = `rgba(${f.color.rgb}, 0.24)`;
+    ctx.fillStyle = `rgba(${f.color.rgb}, ${isGhost ? 0.14 : 0.24})`;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
     ctx.fill();
@@ -1346,32 +1397,35 @@
       }
     }
 
-    ctx.shadowBlur = 0;
-    ctx.font = '800 13px -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const t = currentDict();
-    const meta = TOPIC_META[state.topicId] || TOPIC_META.bill;
-    const tagText = isWinner
-      ? (t[meta.tag] || t.winnerTag)
-      : isTeam
-        ? (f.team === 'A' ? t.teamA : t.teamB)
-        : isExcluded
-          ? `${f.label} ⏭`
-          : f.label;
-    const tagY = -(r + 22);
-    const pillW = ctx.measureText(tagText).width + 18;
-    const pillH = 24;
+    // Only draw result pills when locked (winner / team) so P1-P5 never clutter or get blocked by wrists.
+    if (isWinner || isTeam) {
+      ctx.shadowBlur = 0;
+      ctx.font = '800 13px -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const t = currentDict();
+      const meta = TOPIC_META[state.topicId] || TOPIC_META.bill;
+      const tagText = isWinner
+        ? (t[meta.tag] || t.winnerTag)
+        : (f.team === 'A' ? t.teamA : t.teamB);
+      const pillW = ctx.measureText(tagText).width + 20;
+      const pillH = 24;
+      const offset = r + 24;
+      // Draw on both top and bottom for winners (when space permits) so a palm never hides the callout.
+      const positions = isWinner ? [-offset, offset] : [f.y > state.height * 0.5 ? -offset : offset];
+      for (const tagY of positions) {
+        if (f.y + tagY < 48 || f.y + tagY > state.height - 48) continue;
+        ctx.fillStyle = isWinner ? 'rgba(255, 230, 0, 0.94)' : 'rgba(10, 10, 20, 0.88)';
+        ctx.strokeStyle = isWinner ? '#FFFFFF' : f.color.hex;
+        ctx.lineWidth = 1.4;
+        drawRoundedPill(-pillW / 2, tagY - pillH / 2, pillW, pillH, 999);
+        ctx.fill();
+        ctx.stroke();
 
-    ctx.fillStyle = isWinner ? 'rgba(255, 230, 0, 0.94)' : 'rgba(10, 10, 20, 0.84)';
-    ctx.strokeStyle = isWinner ? '#FFFFFF' : f.color.hex;
-    ctx.lineWidth = 1.4;
-    drawRoundedPill(-pillW / 2, tagY - pillH / 2, pillW, pillH, 999);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = isWinner ? '#05050A' : '#FFFFFF';
-    ctx.fillText(tagText, 0, tagY + 0.5);
+        ctx.fillStyle = isWinner ? '#05050A' : '#FFFFFF';
+        ctx.fillText(tagText, 0, tagY + 0.5);
+      }
+    }
 
     ctx.restore();
   }
@@ -1452,6 +1506,10 @@
 
     drawBackground();
     drawConnections();
+
+    for (const g of state.ghosts) {
+      drawFingerRing(g, now, progress);
+    }
 
     for (const f of state.fingers.values()) {
       drawFingerRing(f, now, progress);

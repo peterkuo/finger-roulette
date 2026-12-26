@@ -87,22 +87,18 @@ async function runBrowserSmoke() {
       await page.goto(vp.url, { waitUntil: 'networkidle' });
       const layout = await page.evaluate(() => {
         const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
-        const dock = document.querySelector('.dock-panel')?.getBoundingClientRect();
-        const optsOk = [...document.querySelectorAll('.opt-pill')].every(btn => {
-          const r = btn.getBoundingClientRect();
-          return dock && r.left >= dock.left - 1 && r.right <= dock.right + 1 && r.top >= dock.top - 1 && r.bottom <= dock.bottom + 1;
-        });
-        const cta = document.querySelector('#heroDemoBtn')?.getBoundingClientRect();
-        const bottomDock = document.querySelector('.bottom-dock')?.getBoundingClientRect();
-        const ctaClear = !cta || !bottomDock || cta.bottom <= bottomDock.top + 1;
+        const demoBtn = document.querySelector('#dockDemoBtn')?.getBoundingClientRect();
         const shareBtn = document.querySelector('#shareBtn')?.getBoundingClientRect();
         const shareVisible = !!shareBtn && shareBtn.width >= 44 && shareBtn.height >= 44;
-        return { overflow, optsOk, ctaClear, shareVisible };
+        const hud = document.querySelector('.top-hud')?.getBoundingClientRect();
+        const hudSingleRow = !!hud && hud.height <= 64;
+        const demoVisible = !!demoBtn && demoBtn.width > 0 && demoBtn.height >= 44;
+        return { overflow, shareVisible, hudSingleRow, demoVisible };
       });
       if (layout.overflow) failures.push(`[${vp.name}] horizontal overflow`);
-      if (!layout.optsOk) failures.push(`[${vp.name}] .opt-pill outside .dock-panel`);
-      if (!layout.ctaClear) failures.push(`[${vp.name}] #heroDemoBtn overlaps .bottom-dock`);
       if (!layout.shareVisible) failures.push(`[${vp.name}] #shareBtn missing or <44px`);
+      if (!layout.hudSingleRow) failures.push(`[${vp.name}] .top-hud wrapped to multiple rows`);
+      if (!layout.demoVisible) failures.push(`[${vp.name}] #dockDemoBtn missing or <44px`);
       await page.close();
     }
 
@@ -120,36 +116,38 @@ async function runBrowserSmoke() {
     });
     await page.goto(url + '?lang=zh-TW', { waitUntil: 'networkidle' });
 
-    // Switch pace -> fast 2s, exclude -> on, run demo -> locks
+    // ? opens help (with settings), switch pace -> fast 2s, exclude -> on, Esc closes help
+    await page.keyboard.press('?');
+    if (!await page.evaluate(() => document.querySelector('dialog')?.open)) failures.push('[flow] ? did not open help');
     await page.click('#paceBtn'); // normal -> slow
     await page.click('#paceBtn'); // slow -> fast
     await page.click('#excludeBtn');
+    await page.keyboard.press('Escape');
+    if (await page.evaluate(() => document.querySelector('dialog')?.open)) failures.push('[flow] Esc did not close help');
+
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('finger-roulette.prefs') || '{}'));
     if (saved.schemaVersion !== 1 || saved.pace !== 'fast' || saved.excludePrev !== true) {
       failures.push(`[flow] unexpected saved prefs: ${JSON.stringify(saved)}`);
     }
     await page.reload({ waitUntil: 'networkidle' });
     const restored = await page.evaluate(() => ({
-      pace: document.querySelector('#paceBtn')?.textContent,
+      pace: document.querySelector('#paceBtnLabel')?.textContent,
       ex: document.querySelector('#excludeBtn')?.getAttribute('aria-pressed')
     }));
     if (!restored.pace?.includes('2s') || restored.ex !== 'true') {
       failures.push(`[flow] prefs failed to restore: ${JSON.stringify(restored)}`);
     }
 
-    // ? opens help, Esc closes help
-    await page.keyboard.press('?');
-    if (!await page.evaluate(() => document.querySelector('dialog')?.open)) failures.push('[flow] ? did not open help');
-    await page.keyboard.press('Escape');
-    if (await page.evaluate(() => document.querySelector('dialog')?.open)) failures.push('[flow] Esc did not close help');
-
-    // Run Demo 4P & wait for fast 2s lock-in
-    await page.click('#heroDemoBtn');
+    // Run Demo 4P -> countdown locks dock -> wait for fast 2s lock-in
+    await page.click('#dockDemoBtn');
+    const countdownLocked = await page.evaluate(() => document.querySelector('#uiLayer')?.classList.contains('is-countdown'));
+    if (!countdownLocked) failures.push('[flow] countdown did not lock controls');
     await page.waitForFunction(() => document.querySelector('#resultBanner')?.classList.contains('show'), { timeout: 5000 });
     const billRes = await page.textContent('#resultBanner');
     await page.click('[data-topic="drink"]');
     const drinkRes = await page.textContent('#resultBanner');
     if (!billRes || !drinkRes || billRes === drinkRes) failures.push(`[flow] locked topic copy failed: ${billRes} / ${drinkRes}`);
+    if (!await page.isVisible('#replayBtn')) failures.push('[flow] #replayBtn not visible after lock-in');
 
     // R053 share clipboard fallback & toast auto-fade
     await page.click('#shareBtn');
@@ -162,7 +160,7 @@ async function runBrowserSmoke() {
     // Corrupt localStorage recovery
     await page.evaluate(() => localStorage.setItem('finger-roulette.prefs', '{corrupt-json'));
     await page.reload({ waitUntil: 'networkidle' });
-    if (!await page.isVisible('#heroDemoBtn')) failures.push('[flow] corrupt localStorage broke initial UI');
+    if (!await page.isVisible('#dockDemoBtn')) failures.push('[flow] corrupt localStorage broke initial UI');
     await page.close();
 
     // Offline single-file check
@@ -170,7 +168,7 @@ async function runBrowserSmoke() {
     offlinePage.on('console', msg => { if (msg.type() === 'error') failures.push(`[offline] console.error: ${msg.text()}`); });
     offlinePage.on('pageerror', err => failures.push(`[offline] pageerror: ${err.message}`));
     await offlinePage.goto(pathToFileURL(resolve(rootDir, 'offline.html')).href, { waitUntil: 'load' });
-    if (!await offlinePage.isVisible('#heroDemoBtn')) failures.push('[offline] #heroDemoBtn not visible');
+    if (!await offlinePage.isVisible('#dockDemoBtn')) failures.push('[offline] #dockDemoBtn not visible');
     await offlinePage.close();
   } finally {
     await browser.close();

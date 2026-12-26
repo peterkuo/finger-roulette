@@ -31,25 +31,25 @@
 <body>
   <canvas id="arena" aria-hidden="true"></canvas>
 
-  <main class="ui-layer">
+  <main class="ui-layer" id="uiLayer">
     <header class="top-hud">
       <div class="brand-group">
-        <strong id="appTitle" data-text="appName">Finger Roulette</strong>
-        <span class="meta-line" dir="ltr"><small id="version">v003</small> <span class="byline">by TaiOne</span></span>
+        <h1 id="appTitle" data-text="appName">Finger Roulette</h1>
+        <span class="meta-line" dir="ltr"><small id="version">v005</small> <span class="byline">by TaiOne</span></span>
       </div>
       <div class="util-group">
-        <button id="soundBtn" class="glass-pill icon-btn" type="button" aria-label="Sound" aria-pressed="true">🔊</button>
+        <button id="soundBtn" class="glass-pill icon-btn" type="button" aria-label="Sound" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
         <button id="shareBtn" class="glass-pill icon-btn" type="button" aria-label="Share">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
         </button>
-        <select id="language" class="glass-pill" aria-label="Language"></select>
         <button id="help" class="glass-pill icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
 
     <section class="topic-stage" aria-live="polite">
       <div class="topic-chip-row" id="topicChips" role="group" aria-label="Topics"></div>
-      <h1 class="topic-headline" id="topicHeadline">Who Pays?</h1>
       <div class="result-slot">
         <div class="result-banner" id="resultBanner" role="status" aria-live="polite"></div>
       </div>
@@ -57,14 +57,15 @@
 
     <section class="center-stage">
       <div class="idle-card" id="idleCard">
-        <div class="touch-orb" aria-hidden="true">👆</div>
+        <div class="touch-orb" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="18" stroke-dasharray="5 5" opacity="0.55"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>
+        </div>
         <p class="idle-title" id="idleTitle" data-text="idleTitle">2–5 players press fingers on screen</p>
-        <p class="idle-sub" id="idleSub" data-text="idleSub">Hold 3 seconds for heartbeat lock-in. On desktop, click anywhere to place rings or run the 4-player demo.</p>
-        <button class="idle-cta" id="heroDemoBtn" type="button" data-text="heroDemo">🎲 Simulate 4 Players</button>
+        <p class="idle-sub" id="idleSub" data-text="idleSub">Hold through the heartbeat lock-in. Desktop: click anywhere to place rings, or run the 4-player demo.</p>
       </div>
       <div class="countdown-hud" id="countdownHud" aria-live="off">
         <div class="countdown-num" id="countdownNum" dir="ltr">3.0</div>
-        <div class="countdown-label" id="countdownLabel" data-text="countdownLabel">LOCKING TARGET</div>
+        <div class="countdown-label" id="countdownLabel" data-text="countdownLabel">HOLD STEADY</div>
       </div>
     </section>
 
@@ -76,17 +77,19 @@
           <button class="mode-btn" data-mode="teams" type="button" id="modeTeams" aria-pressed="false" data-text="modeTeams">2 Teams</button>
         </div>
         <div class="action-row">
-          <button class="sim-btn" id="dockDemoBtn" type="button" data-text="dockDemo">🎲 Demo 4P</button>
-          <button class="clear-btn" id="clearBtn" type="button" data-text="clear">Clear</button>
-        </div>
-        <div class="dock-options" id="dockOptions" role="group" aria-label="Round options">
-          <button class="opt-pill" id="paceBtn" type="button" aria-label="Countdown pace">⏱ Normal 3s</button>
-          <button class="opt-pill" id="excludeBtn" type="button" aria-pressed="false" data-text="excludePrev">🚫 Skip last</button>
+          <button class="sim-btn" id="dockDemoBtn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>
+            <span data-text="dockDemo">Demo 4P</span>
+          </button>
+          <button class="replay-btn" id="replayBtn" type="button" hidden>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span data-text="dockReplay">Spin Again</span>
+          </button>
+          <button class="clear-btn" id="clearBtn" type="button" data-text="clear" hidden>Clear</button>
         </div>
       </div>
       <div class="status-meta">
         <span id="statusHint">Click anywhere to add a finger ring · Click a ring to remove</span>
-        <span class="hw-badge" id="hwBadge" data-text="hwBadge">⚡ iPhone max 5 fingers</span>
       </div>
     </footer>
   </main>
@@ -105,6 +108,23 @@
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" type="button" aria-label="Close">×</button>
     </form>
+    <section class="help-settings" aria-labelledby="settingsHeading">
+      <h3 id="settingsHeading" data-text="settingsTitle">Settings</h3>
+      <div class="setting-row">
+        <label for="language" data-text="language">Language</label>
+        <select id="language" class="glass-pill" aria-label="Language"></select>
+      </div>
+      <div class="dock-options" id="dockOptions" role="group" aria-label="Round options">
+        <button class="opt-pill" id="paceBtn" type="button" aria-label="Countdown pace">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+          <span id="paceBtnLabel">Normal 3s</span>
+        </button>
+        <button class="opt-pill" id="excludeBtn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>
+          <span id="excludeBtnLabel" data-text="excludePrev">Skip last</span>
+        </button>
+      </div>
+    </section>
     <div class="help-notes">
       <p data-rich="helpPlay"></p>
       <p data-rich="helpDesktop"></p>

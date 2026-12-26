@@ -1,9 +1,13 @@
 # 專案交接
 
 ## 目標與使用情境
-**Finger Roulette（指尖命運輪盤）** 是一款專為聚餐、酒吧、桌遊破冰設計的霓虹多指輪盤 Web App（現行 **`v003 · Beta`**）。打開網址將手機平放桌中央，2～5 人同時壓上螢幕、維持加速心跳倒數（快 2s／標準 3s／慢 4.5s）後爆裂鎖定誰買單、誰喝酒、真心話大冒險或誰去拿外送，亦支援自動隨機分 2 隊與選用「排除上局」。零登入、零廣告、零外部音檔，首次載入後完全離線運作。
+**Finger Roulette（指尖命運輪盤）** 是一款專為聚餐、酒吧、桌遊破冰設計的霓虹多指輪盤 Web App（現行 **`v005`**，已於 `v004` 正式從 Beta 畢業）。打開網址將手機平放桌中央，2～5 人同時壓上螢幕、維持加速心跳倒數（快 2s／標準 3s／慢 4.5s）後爆裂鎖定誰買單、誰喝酒、真心話大冒險或誰去拿外送，亦支援自動隨機分 2 隊與選用「排除上局」。零登入、零廣告、零外部音檔，首次載入後完全離線運作。
 
 ## 使用者已確認的偏好、專案例外及原因
+- **Wave1-PublicFix 自動化校準（2026-12-26，編版 `v005`）**：依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕：
+  1. **首屏大瘦身**：移除重複的 `#heroDemoBtn`、複誦主題的 `h1#topicHeadline` 與常駐 `#hwBadge`；將 `#language`、`#paceBtn`、`#excludeBtn` 收進「？」設定區，手機 `.top-hud` 保持單列、底塢拆開獨立 `#dockDemoBtn` 與 `#replayBtn`（消滅狀態突變），大幅釋放中央觸控畫布。
+  2. **聚會手勢狀態機修復**：`LOCKED` 狀態收到新 `touchstart` 時保留仍在螢幕上的真人手指並重設進入新一輪；`COUNTDOWN` 期間鎖定底塢與主題列（`.ui-layer.is-countdown` + JS guard）防手腕誤觸；鎖定後離手保留發光殘影與分隊連線，結果改用 18 語系色彩名稱並於贏家上下雙側標示主題標籤，淘汰易被手掌遮住的 `P1–P5` 依賴。
+  3. **視覺與版本一致性**：全站 UI 控件改用細線 SVG 零原生 Emoji、外圍控制項統一霧黑單色框＋單一強調色 `--accent`；`prefers-reduced-motion` 時 `flashAlpha` 設為 `0`；同步對齊 `version.js`、`index.html`、`README.md` 與 `docs/HANDOFF.md` 至 `v005`。
 - **R2 規範升級全權授權（2026-12-25）**：使用者明確授權全面升級最新 `webapp-kit` 規範（`d6540e5`）、打磨 UI/互動、封存 `v002`、新增 CI、提交並推送 `v003 · Beta`（不更動 `webApps` 公開清單，由協調者統一同步）。
 - **維持 Beta 理由**：軟體層、規範與 18 語系皆已完善，但核心「實體手機 5 指同時觸控、動態島模糊、靜音鍵 Web Audio、Android 震動與原生分享選單」尚未實機驗證，依 `publishing.md` 維持 **`v003 · Beta`** 標記。
 - **裝置優先順序**：**偏行動裝置**（真多指觸控最多 5 指），完整保留電腦滑鼠模擬（點擊放置／拖曳移動／單擊移除／一鍵模擬 4 人／鍵盤快捷鍵 `Space`/`M`/`1`/`2`/`3`/`?`/`Esc`/`Ctrl+S`/`⌘S`）。
@@ -14,7 +18,7 @@
 ## 檔案分工、資料保存、版本與快取機制
 - `index.html` / `style.css` / `app.js`：全螢幕 `#05050A` 霓虹 Canvas、CSS Grid 分層 HUD、共用 Design Tokens（`--bg`/`--surface`/`--ink`/`--accent`/`--line`/`--radius`/`--tap-min: 44px`）、全域錯誤逃生出口 `#errorBanner`、防禦性 `localStorage`（`schemaVersion: 1`，含舊版遷移與損毀 JSON 降級）、R053 分享、快捷鍵 `?`/`Esc`。
 - `locales.js`：18 語系完整介面翻譯與 `matchLanguage` / `detectLanguage`；逃生出口另於 `app.js` 內建獨立 18 語系字典以防 `locales.js` 異常。
-- `version.js`：`const RELEASE = 'v003';`（頁首 `#version` 與 `#activeVersion` 顯示 `v003 · Beta`）。
+- `version.js`：`const RELEASE = 'v005';`（頁首 `#version` 與 `#activeVersion` 顯示 `v005`）。
 - `site.js` / `sw.js`：隔離 `browser` 與 `manual` 快取、掛載線上重載 hook `window.__frReloadPage`、僅在正式站連線時送出 GoatCounter 匿名瀏覽數。
 - `download.js` / `offline.html`：`Ctrl+S`、`⌘S` 或問號下載獨立固定版單檔（`v003` 已同步重建）。
 - `versions.js` / `history/index.json`：按需載入歷史版本（已封存 `v002` → `history/v002.html`，來源提交 `0c64c247725e4c3b372a79ad83202844d8853683`；保留 `v001` → `history/v001.html`）。
@@ -50,13 +54,18 @@ node tools/preview.mjs
 
 ## 如何查核線上版本與本機待發布內容
 - 比較 `git rev-parse HEAD` 與 `git ls-remote origin refs/heads/main`。
-- 核對 `https://peterkuo.github.io/finger-roulette/version.js` 為 `const RELEASE = 'v003';` 且頁首顯示 `v003 · Beta by TaiOne`。
+- 核對 `https://peterkuo.github.io/finger-roulette/version.js` 為 `const RELEASE = 'v005';` 且頁首顯示 `v005 by TaiOne`。
 
 ## 統計、搜尋驗證及索引狀態
 - GoatCounter：`https://taione.goatcounter.com/count?p=/finger-roulette/&t=finger-roulette&rnd=...`（已通過隱私隔離單元測試）。
 - Google Search Console：未設定。
 
 ## 已測項目與結果、實機待測項目
+- **已通過（自動化，`v005`）**：
+  - `node --test tools/verify.mjs`：**20 / 20 PASS**（含 R2 規範基線、18 語系完整度、`offline.html` 同步、R042 連結、歷史版本封存、快取隔離、GoatCounter 隱私隔離、無重複 id 與根相對路徑）。
+  - `node --check app.js` / `locales.js` / `tools/smoke.mjs`：語法檢查通過。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs finger-roulette`：**0 error(s), 0 warn(s)**。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs finger-roulette`：**5 / 5 gates PASS**。
 - **已通過（自動化，`v003 · Beta`）**：
   - `node --test tools/verify.mjs`：**20 / 20 PASS**（含 R2 規範基線、18 語系完整度、`offline.html` 同步、R042 連結、`history/v001.html` + `history/v002.html` 隔離封存、快取隔離、GoatCounter 隱私隔離、無重複 id 與根相對路徑）。
   - `node --check tools/smoke.mjs`：語法檢查通過。
