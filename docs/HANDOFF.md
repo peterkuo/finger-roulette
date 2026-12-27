@@ -82,3 +82,5 @@ node tools/preview.mjs
 ## 已知限制與下一步
 - **硬體限制**：iPhone 螢幕與 iOS Safari 上限為 5 點同時觸控；UI 已常駐標示並柔和提醒第 6 指。
 - **下一步**：待實機聚會回饋確認後可移除 `Beta` 標記編 `v004` 轉正；由協調者統一批次同步 `webApps` 清單至 `v003 · Beta`。
+
+- 2026-12-27 (v006): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
