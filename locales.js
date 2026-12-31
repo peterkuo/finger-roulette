@@ -104,7 +104,8 @@ const messages = {
     "colorCyan": "Cyan",
     "colorYellow": "Yellow",
     "colorPurple": "Purple",
-    "colorOrange": "Orange"
+    "colorOrange": "Orange",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -209,7 +210,8 @@ const messages = {
     "colorCyan": "電青",
     "colorYellow": "亮黃",
     "colorPurple": "紫光",
-    "colorOrange": "橘光"
+    "colorOrange": "橘光",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -314,7 +316,8 @@ const messages = {
     "colorCyan": "青色",
     "colorYellow": "亮黄",
     "colorPurple": "紫色",
-    "colorOrange": "橙色"
+    "colorOrange": "橙色",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -419,7 +422,8 @@ const messages = {
     "colorCyan": "シアン",
     "colorYellow": "イエロー",
     "colorPurple": "パープル",
-    "colorOrange": "オレンジ"
+    "colorOrange": "オレンジ",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -524,7 +528,8 @@ const messages = {
     "colorCyan": "시안",
     "colorYellow": "옐로",
     "colorPurple": "퍼플",
-    "colorOrange": "오렌지"
+    "colorOrange": "오렌지",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -629,7 +634,8 @@ const messages = {
     "colorCyan": "Cian",
     "colorYellow": "Amarillo",
     "colorPurple": "Morado",
-    "colorOrange": "Naranja"
+    "colorOrange": "Naranja",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -734,7 +740,8 @@ const messages = {
     "colorCyan": "Ciano",
     "colorYellow": "Amarelo",
     "colorPurple": "Roxo",
-    "colorOrange": "Laranja"
+    "colorOrange": "Laranja",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -839,7 +846,8 @@ const messages = {
     "colorCyan": "Cyan",
     "colorYellow": "Jaune",
     "colorPurple": "Violet",
-    "colorOrange": "Orange"
+    "colorOrange": "Orange",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -944,7 +952,8 @@ const messages = {
     "colorCyan": "Cyan",
     "colorYellow": "Gelb",
     "colorPurple": "Lila",
-    "colorOrange": "Orange"
+    "colorOrange": "Orange",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -1049,7 +1058,8 @@ const messages = {
     "colorCyan": "Ciano",
     "colorYellow": "Giallo",
     "colorPurple": "Viola",
-    "colorOrange": "Arancione"
+    "colorOrange": "Arancione",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -1154,7 +1164,8 @@ const messages = {
     "colorCyan": "Голубой",
     "colorYellow": "Жёлтый",
     "colorPurple": "Фиолетовый",
-    "colorOrange": "Оранжевый"
+    "colorOrange": "Оранжевый",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -1259,7 +1270,8 @@ const messages = {
     "colorCyan": "Camgöbeği",
     "colorYellow": "Sarı",
     "colorPurple": "Mor",
-    "colorOrange": "Turuncu"
+    "colorOrange": "Turuncu",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -1364,7 +1376,8 @@ const messages = {
     "colorCyan": "سماوي",
     "colorYellow": "أصفر",
     "colorPurple": "بنفسجي",
-    "colorOrange": "برتقالي"
+    "colorOrange": "برتقالي",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1469,7 +1482,8 @@ const messages = {
     "colorCyan": "सियान",
     "colorYellow": "पीला",
     "colorPurple": "बैंगनी",
-    "colorOrange": "नारंगी"
+    "colorOrange": "नारंगी",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1574,7 +1588,8 @@ const messages = {
     "colorCyan": "সায়ান",
     "colorYellow": "হলুদ",
     "colorPurple": "বেগুনি",
-    "colorOrange": "কমলা"
+    "colorOrange": "কমলা",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1679,7 +1694,8 @@ const messages = {
     "colorCyan": "Sian",
     "colorYellow": "Kuning",
     "colorPurple": "Ungu",
-    "colorOrange": "Oranye"
+    "colorOrange": "Oranye",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1784,7 +1800,8 @@ const messages = {
     "colorCyan": "Xanh lơ",
     "colorYellow": "Vàng",
     "colorPurple": "Tím",
-    "colorOrange": "Cam"
+    "colorOrange": "Cam",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -1889,7 +1906,8 @@ const messages = {
     "colorCyan": "ฟ้า",
     "colorYellow": "เหลือง",
     "colorPurple": "ม่วง",
-    "colorOrange": "ส้ม"
+    "colorOrange": "ส้ม",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 

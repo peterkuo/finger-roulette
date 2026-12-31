@@ -1160,6 +1160,7 @@ dialog pre {
     </div>
     <p data-text="fixedVersion"></p>
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=finger-roulette&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
@@ -1189,7 +1190,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v006';
+const RELEASE = 'v007';
 </script>
 <script>
 'use strict';
@@ -1298,7 +1299,8 @@ const messages = {
     "colorCyan": "Cyan",
     "colorYellow": "Yellow",
     "colorPurple": "Purple",
-    "colorOrange": "Orange"
+    "colorOrange": "Orange",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1403,7 +1405,8 @@ const messages = {
     "colorCyan": "電青",
     "colorYellow": "亮黃",
     "colorPurple": "紫光",
-    "colorOrange": "橘光"
+    "colorOrange": "橘光",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1508,7 +1511,8 @@ const messages = {
     "colorCyan": "青色",
     "colorYellow": "亮黄",
     "colorPurple": "紫色",
-    "colorOrange": "橙色"
+    "colorOrange": "橙色",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -1613,7 +1617,8 @@ const messages = {
     "colorCyan": "シアン",
     "colorYellow": "イエロー",
     "colorPurple": "パープル",
-    "colorOrange": "オレンジ"
+    "colorOrange": "オレンジ",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -1718,7 +1723,8 @@ const messages = {
     "colorCyan": "시안",
     "colorYellow": "옐로",
     "colorPurple": "퍼플",
-    "colorOrange": "오렌지"
+    "colorOrange": "오렌지",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -1823,7 +1829,8 @@ const messages = {
     "colorCyan": "Cian",
     "colorYellow": "Amarillo",
     "colorPurple": "Morado",
-    "colorOrange": "Naranja"
+    "colorOrange": "Naranja",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -1928,7 +1935,8 @@ const messages = {
     "colorCyan": "Ciano",
     "colorYellow": "Amarelo",
     "colorPurple": "Roxo",
-    "colorOrange": "Laranja"
+    "colorOrange": "Laranja",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -2033,7 +2041,8 @@ const messages = {
     "colorCyan": "Cyan",
     "colorYellow": "Jaune",
     "colorPurple": "Violet",
-    "colorOrange": "Orange"
+    "colorOrange": "Orange",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -2138,7 +2147,8 @@ const messages = {
     "colorCyan": "Cyan",
     "colorYellow": "Gelb",
     "colorPurple": "Lila",
-    "colorOrange": "Orange"
+    "colorOrange": "Orange",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -2243,7 +2253,8 @@ const messages = {
     "colorCyan": "Ciano",
     "colorYellow": "Giallo",
     "colorPurple": "Viola",
-    "colorOrange": "Arancione"
+    "colorOrange": "Arancione",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -2348,7 +2359,8 @@ const messages = {
     "colorCyan": "Голубой",
     "colorYellow": "Жёлтый",
     "colorPurple": "Фиолетовый",
-    "colorOrange": "Оранжевый"
+    "colorOrange": "Оранжевый",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -2453,7 +2465,8 @@ const messages = {
     "colorCyan": "Camgöbeği",
     "colorYellow": "Sarı",
     "colorPurple": "Mor",
-    "colorOrange": "Turuncu"
+    "colorOrange": "Turuncu",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -2558,7 +2571,8 @@ const messages = {
     "colorCyan": "سماوي",
     "colorYellow": "أصفر",
     "colorPurple": "بنفسجي",
-    "colorOrange": "برتقالي"
+    "colorOrange": "برتقالي",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2663,7 +2677,8 @@ const messages = {
     "colorCyan": "सियान",
     "colorYellow": "पीला",
     "colorPurple": "बैंगनी",
-    "colorOrange": "नारंगी"
+    "colorOrange": "नारंगी",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -2768,7 +2783,8 @@ const messages = {
     "colorCyan": "সায়ান",
     "colorYellow": "হলুদ",
     "colorPurple": "বেগুনি",
-    "colorOrange": "কমলা"
+    "colorOrange": "কমলা",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2873,7 +2889,8 @@ const messages = {
     "colorCyan": "Sian",
     "colorYellow": "Kuning",
     "colorPurple": "Ungu",
-    "colorOrange": "Oranye"
+    "colorOrange": "Oranye",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2978,7 +2995,8 @@ const messages = {
     "colorCyan": "Xanh lơ",
     "colorYellow": "Vàng",
     "colorPurple": "Tím",
-    "colorOrange": "Cam"
+    "colorOrange": "Cam",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -3083,7 +3101,8 @@ const messages = {
     "colorCyan": "ฟ้า",
     "colorYellow": "เหลือง",
     "colorPurple": "ม่วง",
-    "colorOrange": "ส้ม"
+    "colorOrange": "ส้ม",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
@@ -4633,6 +4652,20 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   resizeCanvas();
   translate();
   requestAnimationFrame(loop);
+})();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
 })();
 </script>
 </body>
